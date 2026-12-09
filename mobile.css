@@ -1,0 +1,51 @@
+/* 行動版擴充：集中覆寫舊版手機排序，桌面保留原來的雙欄。 */
+[hidden]{display:none!important}
+:root{--keyboard-inset:0px;--visible-height:100dvh}
+#launch-screen{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;pointer-events:none;animation:launch-away .2s 1.2s forwards}
+#launch-screen img{border-radius:22px}#launch-screen strong{font-size:26px;letter-spacing:.2em}#launch-screen span{color:var(--muted);font-size:12px}
+#launch-screen.ready{display:none}
+@keyframes launch-away{to{opacity:0;visibility:hidden}}
+#sidebar-toggle,#sidebar-close{display:none}
+.pwa-panel{padding:14px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.7}.pwa-panel h2{font-size:14px}.pwa-panel button{width:100%;margin:4px 0;min-height:44px}.pwa-panel p{overflow-wrap:anywhere}
+#connection-state{color:var(--green)}#connection-state.offline{color:var(--danger)}
+#update-notice,#recovery-notice{flex-wrap:wrap}#update-notice button,#recovery-notice button{min-height:44px}
+.sidebar{padding-top:max(32px,env(safe-area-inset-top));padding-left:max(20px,env(safe-area-inset-left))}
+.workspace{padding-top:max(32px,env(safe-area-inset-top));padding-right:max(16px,env(safe-area-inset-right));padding-bottom:max(54px,env(safe-area-inset-bottom))}
+.crumb{overflow-wrap:anywhere;min-width:0}.crumb strong{max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:800px){
+ body{overflow-x:hidden}.app{display:block;min-height:100dvh}.workspace{width:100%;padding:calc(14px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(146px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ .sidebar{display:flex;position:fixed;inset:0 auto 0 0;width:min(360px,90vw);height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;z-index:100;background:var(--bg);padding:calc(16px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));border-right:1px solid var(--line);transform:translateX(-105%);visibility:hidden;transition:transform .2s,visibility .2s;box-shadow:12px 0 35px #0002}
+ body.menu-open{overflow:hidden}body.menu-open .sidebar{transform:translateX(0);visibility:visible}
+ #sidebar-backdrop{position:fixed;inset:0;z-index:99;background:#0007}
+ #sidebar-toggle,#sidebar-close{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+ #sidebar-close{order:-1;align-self:flex-end;margin-bottom:12px}
+ .sidebar > *{order:initial!important;flex-shrink:0}
+ .sidebar .brand{padding:0 0 20px;background:transparent}
+ .sidebar .creation-heading,.sidebar .sidebar-heading{padding:10px 0;margin-bottom:8px;background:transparent;border:0}
+ .app > .sidebar .creation-options{display:grid;overflow:visible;padding:0;margin:0 0 18px;border:0;background:transparent}
+ .sidebar .creation-option{min-height:64px;width:100%;flex-basis:auto}
+ .sidebar .search-wrap,.sidebar .filters,.sidebar .work-list,.sidebar .backup-tools,.sidebar .backup-panel{margin:0 0 12px}
+ .sidebar #kind-filter{width:100%;margin:0 0 12px}
+ .sidebar .work-list{flex-direction:column;overflow:visible;min-height:60px;max-height:none;padding:0}
+ .sidebar .work-item{width:100%;min-width:0;max-width:none}
+ .sidebar .sidebar-foot{display:block;margin:0;padding:12px 0}
+ .topbar{gap:8px;margin-bottom:24px;align-items:center}.topbar-tools{width:100%;justify-content:flex-end}.editor-toggle{margin-left:auto}
+ .workspace.editor-collapsed .editor-shell{display:block}.workspace.editor-collapsed .topbar{margin-bottom:24px}
+ body.editor-closed .workspace .editor-shell{display:none}
+ .editor-shell>h1{font-size:26px}.intro{font-size:13px}.meta-area{padding:18px}.title-input{font-size:22px}
+ input:not([type=checkbox]):not([type=range]),select,textarea{font-size:16px!important}
+ .line-editor{height:clamp(220px,48dvh,460px)}.line-editor .lyrics{font-size:max(16px,var(--lyric-size,16px))!important}
+ .editor-footer{position:fixed;left:0;right:0;bottom:var(--keyboard-inset);z-index:50;display:flex;flex-wrap:wrap;gap:6px;padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--paper);box-shadow:0 -5px 22px #0001;border-top:1px solid var(--line);min-height:88px}
+ .editor-footer .stats{width:auto;flex:1;min-width:80px}.editor-footer .actions{width:auto;flex:2;justify-content:flex-end;gap:6px}.editor-footer button{min-height:44px;padding-inline:12px}.editor-footer .save-btn{flex:1;max-width:180px}.editor-footer .delete-btn{font-size:12px}
+ .keyboard-open .editor-footer{padding-bottom:8px;min-height:62px}.keyboard-open .editor-footer .stats,.keyboard-open .editor-footer #txt-export{display:none}.keyboard-open .line-editor{height:clamp(160px,38dvh,320px)}
+ .focus-mode .workspace{padding-top:calc(12px + env(safe-area-inset-top))}.focus-mode #sidebar-toggle{display:none}
+ .status-line{position:relative;min-height:36px}button{touch-action:manipulation}button,input,textarea{scroll-margin-bottom:130px}dialog{max-height:calc(var(--visible-height) - 40px);overflow:auto}
+}
+@media(prefers-reduced-motion:reduce){.sidebar{transition:none}#launch-screen{animation:none;display:none}}
+/* 字級下限與行號的實際行高同步，避免 iOS 聚焦放大與行號偏移。 */
+@media(max-width:800px){
+ .gutter{font-size:max(16px,var(--lyric-size,16px))}
+ .gutter div{height:calc(max(16px,var(--lyric-size,16px)) * var(--lyric-line,2));line-height:calc(max(16px,var(--lyric-size,16px)) * var(--lyric-line,2))}
+}
+.network-badge{display:inline-flex;align-items:center;white-space:nowrap;font-size:12px;color:var(--green);padding:6px 9px;background:var(--soft);border-radius:20px}.network-badge.offline{color:var(--danger)}
+@media(max-width:800px){.sidebar{height:min(100dvh,var(--visible-height))}}
