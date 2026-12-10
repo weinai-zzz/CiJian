@@ -35,9 +35,20 @@
  .editor-shell>h1{font-size:26px}.intro{font-size:13px}.meta-area{padding:18px}.title-input{font-size:22px}
  input:not([type=checkbox]):not([type=range]),select,textarea{font-size:16px!important}
  .line-editor{height:clamp(220px,48dvh,460px)}.line-editor .lyrics{font-size:max(16px,var(--lyric-size,16px))!important}
- .editor-footer{position:fixed;left:0;right:0;bottom:var(--keyboard-inset);z-index:50;display:flex;flex-wrap:wrap;gap:6px;padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--paper);box-shadow:0 -5px 22px #0001;border-top:1px solid var(--line);min-height:88px}
- .editor-footer .stats{width:auto;flex:1;min-width:80px}.editor-footer .actions{width:auto;flex:2;justify-content:flex-end;gap:6px}.editor-footer button{min-height:44px;padding-inline:12px}.editor-footer .save-btn{flex:1;max-width:180px}.editor-footer .delete-btn{font-size:12px}
- .keyboard-open .editor-footer{padding-bottom:8px;min-height:62px}.keyboard-open .editor-footer .stats,.keyboard-open .editor-footer #txt-export{display:none}.keyboard-open .line-editor{height:clamp(160px,38dvh,320px)}
+ .editor-footer {
+    position: static;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+}
+
+.keyboard-open .editor-footer .stats,
+.keyboard-open .editor-footer #txt-export {
+    display: none;
+}
+
+.keyboard-open .line-editor {
+    height: clamp(160px, 38dvh, 320px);
+}
  .focus-mode .workspace{padding-top:calc(12px + env(safe-area-inset-top))}.focus-mode #sidebar-toggle{display:none}
  .status-line{position:relative;min-height:36px}button{touch-action:manipulation}button,input,textarea{scroll-margin-bottom:130px}dialog{max-height:calc(var(--visible-height) - 40px);overflow:auto}
 }
@@ -218,7 +229,13 @@
  body .app > .sidebar{display:flex;border:0;box-shadow:none;background:var(--sidebar,var(--bg));padding-right:max(18px,env(safe-area-inset-right));}
  body #sidebar-close,body #sidebar-backdrop{display:none!important;}
  body .app > .workspace,body .app > #mobile-works-page{background:var(--bg);}
- body.mobile-detail-open .app > .workspace{height:min(100%,var(--visible-height,100dvh));}
+ body.mobile-detail-open .app > .workspace {
+    height: 100%;
+}
+
+body.keyboard-open.mobile-detail-open .app > .workspace {
+    height: min(100%, var(--visible-height, 100dvh));
+}
 }
 
 /* iOS standalone: keep interactive headers below the status-bar fade region. */
@@ -228,17 +245,102 @@
  body .app > #mobile-works-page .mobile-works-header button{min-height:44px;}
 }
 
-/* The workspace slides as a unit; only its content scrolls. */
-.workspace-scroll{display:contents;}
-@media(max-width:800px){
- body .app > .workspace{display:flex;flex-direction:column;overflow:hidden;padding:0;}
- .workspace-scroll{display:block;flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 36px) max(12px,env(safe-area-inset-right)) 16px max(12px,env(safe-area-inset-left));}
- body .workspace > .editor-footer{position:relative;inset:auto;flex:0 0 auto;width:100%;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box;}
- body .workspace > .editor-footer .stats{flex:none;width:100%;}
- body .workspace > .editor-footer .actions{display:flex;flex:none;width:100%;flex-wrap:wrap;justify-content:flex-end;gap:6px;}
- body .workspace > .editor-footer button{flex:1 0 auto;max-width:none;white-space:nowrap;min-height:44px;padding:0 10px;font-size:12px;justify-content:center;}
- body .workspace > .editor-footer .save-btn{flex:1 0 auto;max-width:none;}
- body.editor-closed .workspace > .editor-footer,body .workspace.editor-collapsed > .editor-footer{display:none;}
- body.persisting .workspace > .editor-footer{pointer-events:none;}
- body.keyboard-open .workspace > .editor-footer{padding-bottom:8px;}
+/* 手機編輯區：內容獨立捲動，工具列固定於底部 */
+
+.workspace-scroll {
+    display: contents;
+}
+
+@media (max-width: 800px) {
+
+    /* 編輯頁面 */
+  body .app > .workspace {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+    height: 100%;
+}
+
+    /* 可上下捲動的內容 */
+    .workspace-scroll {
+        display: block;
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+
+        padding:
+            calc(env(safe-area-inset-top, 0px) + 36px)
+            max(12px, env(safe-area-inset-right))
+            16px
+            max(12px, env(safe-area-inset-left));
+    }
+
+    /* 底部工具列 */
+    body .workspace .editor-footer {
+        position: static;
+        inset: auto;
+        flex: 0 0 auto;
+        width: 100%;
+        min-height: 0;
+
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+
+        padding: 10px 12px
+          max(10px, env(safe-area-inset-bottom, 0px));
+
+        background: var(--paper);
+        border-top: 1px solid var(--line);
+        box-shadow: none;
+    }
+
+    /* 第一行：字數與行數 */
+    body .workspace .editor-footer .stats {
+        width: 100%;
+        flex: none;
+        font-size: 12px;
+        gap: 16px;
+    }
+
+    /* 第二行：三個操作按鈕 */
+    body .workspace .editor-footer .actions {
+        display: flex;
+        width: 100%;
+        flex: none;
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    body .workspace .editor-footer button {
+        flex: 1;
+        min-width: 0;
+        max-width: none;
+        min-height: 44px;
+        padding: 0 10px;
+        white-space: nowrap;
+        justify-content: center;
+        font-size: 13px;
+    }
+
+    body.editor-closed .workspace > .editor-footer,
+    body .workspace.editor-collapsed > .editor-footer {
+        display: none;
+    }
+
+    body.persisting .workspace > .editor-footer {
+        pointer-events: none;
+    }
+
+    body.keyboard-open .workspace .editor-footer {
+        padding-bottom: 8px;
+    }
+
+    body.keyboard-open .workspace .editor-footer .stats {
+        display: none;
+    }
 }
