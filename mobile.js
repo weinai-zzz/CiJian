@@ -34,21 +34,22 @@
   $('editor-toggle').onclick=()=>setEditorExpanded($('editor-toggle').getAttribute('aria-expanded')!=='true');
 
   // Local recovery snapshot: never overwrite the saved work until the user presses Save.
-  const DRAFT_KEY='cijian_recovery_v1';let recovery=null,timer;
+  let DRAFT_KEY='cijian_recovery_v1';let recovery=null,timer;
   try{recovery=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');}catch{}
   if(recovery?.record&&validRecord({...recovery.record,id:recovery.id||'draft'}))$('recovery-notice').hidden=false;
   function checkpoint(){
     if(!dirty)return true;
     // Do not replace an older recovery draft until its recovery decision is made.
     if(!$('recovery-notice').hidden){message('請先恢復或捨棄上次的暫存草稿。','error');return false;}
-    try{localStorage.setItem(DRAFT_KEY,JSON.stringify({id:selectedId,savedAt:new Date().toISOString(),record:draft()}));return true;}
+    try{localStorage.setItem(DRAFT_KEY,JSON.stringify({id:selectedId,savedAt:new Date().toISOString(),record:draft(),base:currentRecord()||null}));return true;}
     catch{message('暫存失敗，請儲存作品或匯出備份後再離開。','error');return false;}
   }
   function clearRecovery(){try{localStorage.removeItem(DRAFT_KEY);}catch{}recovery=null;$('recovery-notice').hidden=true;}
   $('recover-draft').onclick=()=>{
     if(dirty&&!confirm('恢復上次暫存將取代目前未儲存的內容，確定嗎？'))return;
     const r=normalize(recovery.record);const old=records.find(x=>x.id===recovery.id);
-    fill({...r,id:old?.id||null});dirty=true;$('recovery-notice').hidden=true;goEditor();checkpoint();message('已恢復暫存草稿，請按儲存作品。');
+    const stale=old&&recovery.base&&window.TzuChienSync&&!window.TzuChienSync.equal(window.TzuChienSync.content(old),window.TzuChienSync.content(recovery.base));
+    fill({...r,id:stale?null:old?.id||null,title:r.title+(stale?'（復原副本）':'')});dirty=true;$('recovery-notice').hidden=true;goEditor();checkpoint();message('已恢復暫存草稿，請按儲存作品。');
   };
   $('discard-draft').onclick=()=>{if(confirm('確定捨棄上次的暫存草稿？'))clearRecovery();};
   window.addEventListener('cijian-work-deleted',e=>{
@@ -63,7 +64,19 @@
   document.querySelector('.editor-shell').addEventListener('change',queueCheckpoint);
   prefChanged=function(){originalPref();checkpoint();};
   fill=function(...args){originalFill(...args);if($('recovery-notice').hidden)clearRecovery();};
-  $('save-button').addEventListener('click',()=>{if(!dirty&&$('recovery-notice').hidden)clearRecovery();});
+  function savedRecovery(){if(!dirty&&$('recovery-notice').hidden)clearRecovery();}
+  $('save-button').addEventListener('click',savedRecovery);
+  window.addEventListener('cijian-work-saved',savedRecovery);
+  window.addEventListener('cijian-before-scope-change',()=>{clearTimeout(timer);checkpoint();});
+  window.addEventListener('cijian-scope-changed',()=>{
+    clearTimeout(timer);DRAFT_KEY=window.TzuChienCloud.scopedKey('cijian_recovery_v1');recovery=null;
+    try{recovery=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');}catch{}
+    $('recovery-notice').hidden=!(recovery?.record&&validRecord({...recovery.record,id:recovery.id||'draft'}));
+    BACKUP_KEY=window.TzuChienCloud.scopedKey('cijian_backup_settings_v1');
+    backupSettings={enabled:false,last:null,mode:'download'};backupFolder=null;
+    try{Object.assign(backupSettings,JSON.parse(localStorage.getItem(BACKUP_KEY)||'{}'));}catch{}
+    renderBackup();
+  });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint();else checkUpdates();});
   window.addEventListener('pagehide',checkpoint);
 

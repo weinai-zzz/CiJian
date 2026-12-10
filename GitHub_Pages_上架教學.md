@@ -1,6 +1,6 @@
 # 詞間 PWA：GitHub Pages 完整上架教學
 
-更新日期：2026-12-09。這是可直接部署的靜態網站，不需 npm、不需 Firebase，也不需資料庫。
+更新日期：2026-12-09。這是可直接部署的靜態網站，不需 npm、不需 Firebase，也本機模式不需資料庫，雲端版使用 Supabase；請搭配「雲端同步啟用教學.md」。
 
 ## 1. 搬移既有作品
 
@@ -11,7 +11,7 @@
 
 1. 登入 [GitHub](https://github.com/)。
 2. 右上角「＋」→「New repository」。
-3. Repository name 建議填 `cijian`，保持簡短英文字。
+3. Repository name 建議填 `TzuChien`，保持簡短英文字。
 4. 若使用 GitHub Free，選擇 Public；私人儲存庫的 Pages 可用性取決於你的方案。
 5. 按「Create repository」。公開的只需放程式、圖示及說明，私人作品 JSON 不要上傳。
 
@@ -22,9 +22,11 @@
 3. 把解壓後的**內容**拖入，包括 `icons`、`splash` 資料夾。不要把 ZIP 檔本身當網站上傳。
 4. 確認最上層能直接看到 `index.html`、`style.css`、`script.js`、`mobile.css`、`mobile.js`、`sw.js`、`manifest.webmanifest`。
 5. `.nojekyll` 是空檔，可能在電腦上隱藏；如未上傳，可在 GitHub「Add file → Create new file」以 `.nojekyll` 為檔名建立。
-6. 填寫提交訊息，例如 `Publish Cijian PWA`，按「Commit changes」。
+6. 填寫提交訊息，例如 `Publish TzuChien PWA`，按「Commit changes」。
 
-所有圖示和啟動圖檔都要保留原來的資料夾路徑。程式採相對網址，支援 `帳號.github.io/cijian/` 這類子路徑。
+雲端版也必須上傳 cloud-config.js、cloud.js、sync-engine.js、cloud.css 及整個 vendor/，並更新 mobile.js。
+
+所有圖示和啟動圖檔都要保留原來的資料夾路徑。程式採相對網址，支援 `帳號.github.io/TzuChien/` 這類子路徑。
 
 ## 4. 開啟 GitHub Pages
 
@@ -35,7 +37,7 @@
 5. 按 **Save**。
 6. 等待部署完成，可到 **Actions** 查看 Pages 工作流程狀態；再回 Pages 點網站連結。
 
-網址通常是 `https://你的帳號.github.io/cijian/`。部署時間依 GitHub 狀態而異。請保留網址尾端的 `/`。
+網址通常是 `https://你的帳號.github.io/TzuChien/`。部署時間依 GitHub 狀態而異。請保留網址尾端的 `/`。
 
 ## 5. 第一次開啟與離線準備
 
@@ -93,7 +95,7 @@ App 圖示為莫蘭迪綠書本與音符。iOS 啟動畫面選圖取決於裝置
 | 離線開不了 | 第一次必須連線完成快取；主畫面 App 也請先連線開啟。 |
 | 已上傳卻仍是舊畫面 | 確認 `sw.js` 的 VERSION 已變更與部署完成，再回前景等待提示。 |
 | JSON 匯入失敗 | 選擇詞間匯出的 JSON，並確認瀏覽器儲存空間；格式不正確的檔案不會覆蓋作品。 |
-| 主畫面 App 與 Safari 作品不同 | 各自匯出、匯入 JSON 搬移；本版沒有雲端同步。 |
+| 主畫面 App 與 Safari 作品不同 | 各自匯出、匯入 JSON 搬移；雲端版請登入相同 Supabase 帳號並確認同步完成；未登入資料可用 JSON 搬移。 |
 | 鍵盤工具列位置異常 | 不同 iOS、第三方鍵盤與縮放模式行為不同；關閉再開啟鍵盤或先離開專注模式，並用實機確認。 |
 
 ## 官方參考
@@ -102,3 +104,6 @@ App 圖示為莫蘭迪綠書本與音符。iOS 啟動畫面選圖取決於裝置
 - [Apple：Safari 網站加入主畫面](https://support.apple.com/guide/iphone/bookmark-a-website-iph42ab2f3a7/ios)
 - [MDN：Service Worker 與離線快取](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers)
 - [MDN：VisualViewport 與可見視窗](https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport)
+
+
+英文名稱統一為 **TzuChien**。新專案可用此名稱；若網站與 Supabase 專案已建立，保留原網址及原專案即可，不需要改儲存庫名稱或重新搬移作品。本文網址均為範例，Site URL 應使用你實際的既有網址。既有本機儲存鍵、IndexedDB 名稱、登入儲存鍵及 SQL 觸發器識別碼沿用原值，避免作品或登入狀態中斷。

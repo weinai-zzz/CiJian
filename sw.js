@@ -1,8 +1,8 @@
 /* 每次發佈修改 VERSION；只刪除本路徑的詞間快取。 */
-const VERSION = '86cf7b0a23e1';
+const VERSION = 'ef804820e09f';
 const PREFIX = 'cijian-pwa-' + encodeURIComponent(self.registration.scope) + '-';
 const CACHE = PREFIX + VERSION;
-const ASSETS = ["./", "index.html", "style.css", "script.js", "mobile.css", "mobile.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const ASSETS = ["./", "index.html", "style.css", "mobile.css", "cloud.css", "script.js", "mobile.js", "cloud-config.js", "sync-engine.js", "cloud.js", "vendor/supabase-2.120.0.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(path => new Request(new URL(path, self.registration.scope), {cache:'reload'})))));
 });

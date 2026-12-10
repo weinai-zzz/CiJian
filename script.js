@@ -10,7 +10,18 @@ function normalize(r){return {...r,kind:kinds.includes(r.kind)?r.kind:kinds.find
 let loadError=false;
 function loadRecords(){try{const a=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');if(!Array.isArray(a)||!a.every(validRecord))throw Error();return a.map(normalize);}catch{loadError=true;return [];}}
 let records=loadRecords(),selectedId=null,dirty=false,filter='all',pendingSwitch=null,kind=kinds[0],prefs=defaults(),firstWrittenAt=null;
-function persist(){if(loadError)throw Error('原資料無法讀取');localStorage.setItem(STORAGE_KEY,JSON.stringify(records));}
+let persistenceBusy=false;
+async function persist(previous){
+ if(loadError)throw Error('原資料無法讀取');
+ if(persistenceBusy)throw Error('正在儲存，請稍後再試。');
+ persistenceBusy=true;document.body.classList.add('persisting');document.querySelector('.editor-shell').inert=true;
+ try{
+  if(window.TzuChienCloud)records=await window.TzuChienCloud.commit(records,previous);
+  else localStorage.setItem(STORAGE_KEY,JSON.stringify(records));
+ }finally{persistenceBusy=false;document.body.classList.remove('persisting');document.querySelector('.editor-shell').inert=false;}
+}
+function localSaved(){window.TzuChienCloud?.saved();}
+
 function message(t,type=''){$('status-text').textContent=t;$('status-line').className='status-line '+type;}
 function currentRecord(){return records.find(r=>r.id===selectedId);}
 function changed(){markFirstWritten();dirty=true;updateCounts();updateHeading();message('有尚未儲存的修改。');renderHistory();}
@@ -93,7 +104,7 @@ function setEditorExpanded(expanded){
 }
 $('editor-toggle').onclick=()=>setEditorExpanded($('editor-toggle').getAttribute('aria-expanded')!=='true');
 function goEditor(){setEditorExpanded(true);document.querySelector('.workspace').scrollIntoView({block:'start'});}
-function requestSwitch(fn){if(dirty){setEditorExpanded(true);pendingSwitch=fn;$('switch-notice').classList.remove('hidden');$('switch-notice').scrollIntoView({block:'nearest'});}else fn();}
+function requestSwitch(fn){if(persistenceBusy||window.TzuChienCloud?.busy){message('正在處理資料，請稍後再切換。');return;}if(dirty){setEditorExpanded(true);pendingSwitch=fn;$('switch-notice').classList.remove('hidden');$('switch-notice').scrollIntoView({block:'nearest'});}else fn();}
 $('cancel-switch').onclick=()=>{pendingSwitch=null;$('switch-notice').classList.add('hidden');};$('confirm-switch').onclick=()=>{const fn=pendingSwitch;pendingSwitch=null;$('switch-notice').classList.add('hidden');fn?.();};
 $$('.creation-option').forEach(b=>b.onclick=()=>requestSwitch(()=>{fill(null,b.dataset.kind);goEditor();fields.title.focus();}));Object.values(fields).forEach(e=>e.addEventListener(e.tagName==='SELECT'?'change':'input',changed));$('search-input').oninput=renderList;$('kind-filter').onchange=renderList;$$('.filter').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$$('.filter').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderList();});
 const narrow=matchMedia('(max-width:1199px)');
@@ -127,7 +138,8 @@ function contentSnapshot(r){
   for(const key of ['title','tags','lyrics','ko','zh','notes',...metaKeys()])result[key]=typeof r[key]==='string'?r[key]:'';
   return JSON.stringify(result);
 }
-$('save-button').onclick=()=>{
+$('save-button').onclick=async()=>{
+  if(persistenceBusy||window.TzuChienCloud?.busy)return;
   const r=draft();r.title=r.title.trim();
   if(!r.title){fields.title.focus();message('請填寫作品名稱。','error');return;}
   const old=currentRecord(),now=new Date().toISOString();
@@ -145,29 +157,30 @@ $('save-button').onclick=()=>{
   const prev=records;
   records=old?records.map(x=>x.id===old.id?record:x):[record,...records];
   try{
-    persist();selectedId=record.id;firstWrittenAt=record.first_written_at;dirty=false;
+    await persist(prev);selectedId=record.id;firstWrittenAt=record.first_written_at;dirty=false;
     $('delete-button').disabled=false;$('delete-label').textContent='刪除作品';renderList();renderHistory();
-    message(contentChanged?'作品已儲存。':'顯示設定已儲存，未增加修改次數。','success');autoBackup();
-  }catch{records=prev;renderHistory();message('儲存失敗，請檢查本機儲存權限或空間。','error');}
+    message(contentChanged?'作品已儲存至本機，雲端登入時會自動補傳。':'顯示設定已儲存，未增加修改次數。','success');autoBackup();localSaved();
+  }catch(e){records=prev;renderHistory();message('儲存失敗：'+e.message,'error');}
 };
 // 列表與編輯區共用刪除流程；寫入失敗保留作品及編輯中的文字。
-function deleteRecord(id){
+async function deleteRecord(id){
+  if(persistenceBusy||window.TzuChienCloud?.busy)return;
   const target=records.find(r=>r.id===id);if(!target)return;
   const deletingSelected=id===selectedId;
   const warning=deletingSelected&&dirty?'目前尚未儲存的修改也會一併捨棄。\n':'';
   if(!confirm('確定刪除「'+target.title+'」？\n'+warning+'刪除後可透過先前匯出的 JSON 備份還原。'))return;
   const previous=records;records=records.filter(r=>r.id!==id);
-  try{persist();}catch{records=previous;message('刪除失敗，作品已保留。請檢查本機儲存權限或空間。','error');return;}
+  try{await persist(previous);}catch(e){records=previous;message('刪除失敗，作品已保留：'+e.message,'error');return;}
   window.dispatchEvent(new CustomEvent('cijian-work-deleted',{detail:{id}}));
   pendingSwitch=null;$('switch-notice').classList.add('hidden');
   if(deletingSelected)fill(null);
   else renderList();
-  message('已刪除「'+target.title+'」。'+(!deletingSelected&&dirty?'目前作品尚有未儲存的修改。':''),'success');autoBackup();
+  message('已刪除「'+target.title+'」。'+(!deletingSelected&&dirty?'目前作品尚有未儲存的修改。':''),'success');autoBackup();localSaved();
 }
 $('delete-button').onclick=()=>{if(selectedId)deleteRecord(selectedId);};
 $('convert-idea').onclick=()=>{if(!confirm('將目前靈感複製成新的自創歌詞？原本已儲存的靈感會保留。'))return;const r=draft();fill(null,kinds[0]);fields.title.value=r.title+'（歌詞）';fields.lyrics.value=r.lyrics;fields.tags.value=r.tags;fields.notes.value=[r.notes,r.source?'靈感來源：'+r.source:''].filter(Boolean).join('\n');$('meta-topic').value=r.topic||'';changed();};
 // 備份設定與時間紀錄：沿用原本作品儲存鍵，不影響既有作品。
-const BACKUP_KEY='cijian_backup_settings_v1';
+let BACKUP_KEY='cijian_backup_settings_v1';
 let backupSettings={enabled:false,last:null,mode:'download'};
 try{Object.assign(backupSettings,JSON.parse(localStorage.getItem(BACKUP_KEY)||'{}'));}catch{}
 let backupFolder=null, backupQueue=Promise.resolve();
@@ -211,14 +224,17 @@ $('txt-export').onclick=()=>{const r=draft(),opts=$('export-options');opts.repla
 $('download-mode').onclick=()=>{backupFolder=null;backupSettings.mode='download';saveBackupSettings();renderBackup();};
 $('import-button').onclick=()=>$('import-file').click();
 $('import-file').onchange=async e=>{
+  if(persistenceBusy||window.TzuChienCloud?.busy){e.target.value='';return;}
   const file=e.target.files?.[0];if(!file)return;
   try{
+    const importScope=window.TzuChienCloud?.context.epoch;
     const data=JSON.parse(await file.text()),incoming=Array.isArray(data)?data:data.records;
+    if(importScope!==window.TzuChienCloud?.context.epoch)throw Error('匯入期間帳號已變更');
     if(!Array.isArray(incoming)||!incoming.every(validRecord))throw new Error('格式不正確');
     if(dirty&&!confirm('目前有未儲存修改，確定捨棄？'))return;
     if(!confirm('將匯入 '+incoming.length+' 首作品，與現有作品合併（相同 ID 的作品將以匯入版本覆蓋）。確定嗎？'))return;
     const map=new Map(records.map(r=>[r.id,r]));incoming.forEach(r=>map.set(r.id,normalize(r)));
-    const previous=records;records=[...map.values()];try{persist();fill(null);message('已匯入 '+incoming.length+' 首作品。','success');autoBackup();}catch{records=previous;message('匯入失敗：儲存空間不足。','error');}
+    const previous=records;records=[...map.values()];try{await persist(previous);fill(null);message('已匯入 '+incoming.length+' 首作品。','success');autoBackup();localSaved();}catch(e){records=previous;message('匯入失敗：'+e.message,'error');}
   }catch{message('無法匯入：請選擇詞間 JSON 備份檔。','error');}
   finally{e.target.value='';}
 };
