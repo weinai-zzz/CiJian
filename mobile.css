@@ -63,3 +63,116 @@
 #delete-button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:800px){.sidebar .work-row{width:100%}.sidebar .swipe-help{margin-bottom:12px}}
 @media(prefers-reduced-motion:reduce){.work-row .work-item{transition:none}}
+
+/* 側欄收合區塊 */
+.sidebar-help,
+.sidebar-fold {
+  flex-shrink: 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.sidebar-help {
+  margin-bottom: 10px;
+}
+
+.sidebar-fold {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.sidebar-help > summary,
+.sidebar-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.sidebar-help > summary::-webkit-details-marker,
+.sidebar-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sidebar-help > summary::after,
+.sidebar-fold > summary::after {
+  content: "▸";
+  color: var(--muted);
+}
+
+.sidebar-help[open] > summary::after,
+.sidebar-fold[open] > summary::after {
+  content: "▾";
+}
+
+.sidebar-help .swipe-help {
+  margin: 6px 0 0;
+}
+
+/* 收合區內的備份按鈕 */
+.sidebar .sidebar-fold > .backup-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.sidebar .sidebar-fold > .backup-panel {
+  margin: 10px 0;
+}
+
+.sidebar-backup-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.sidebar-backup-actions button {
+  width: 100%;
+  min-height: 44px;
+}
+
+/* 常駐的雲端狀態列 */
+.cloud-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#cloud-compact-status {
+  min-width: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+#cloud-compact-status.success {
+  color: var(--green);
+}
+
+#cloud-compact-status.error {
+  color: var(--danger);
+}
+
+.cloud-compact #cloud-sync {
+  flex-shrink: 0;
+  width: auto;
+  margin: 0;
+}
+
+.sidebar-cloud .account-fold {
+  margin-top: 8px;
+  padding-bottom: 0;
+  border-top: 0;
+}
+
+/* 防止既有 display 樣式蓋過 hidden */
+#cloud-sync[hidden],
+#cloud-signed-in[hidden] {
+  display: none !important;
+}

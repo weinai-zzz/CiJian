@@ -123,42 +123,153 @@
     <div class="filters" role="group" aria-label="篩選作品">
      <button class="filter active" type="button" data-filter="all" aria-pressed="true">全部</button> <button class="filter" type="button" data-filter="草稿" aria-pressed="false">草稿</button> <button class="filter" type="button" data-filter="已完成" aria-pressed="false">已完成</button>
     </div>
-    <p id="swipe-help" class="swipe-help">向左滑動作品可刪除；電腦按住卡片向左拖曳。鍵盤可按 ← 顯示刪除。</p>
+    <details class="sidebar-help">
+    <summary>ⓘ 操作說明</summary>
+    <p id="swipe-help" class="swipe-help">
+        向左滑動作品可刪除；電腦按住卡片向左拖曳。
+        鍵盤可按 ← 顯示刪除。
+    </p>
+    </details>
     <div id="work-list" class="work-list" aria-label="作品列表"></div>
-     <div class="backup-tools"><button id="export-button" type="button">匯出 JSON 備份</button><button id="import-button" type="button">匯入備份</button><input id="import-file" type="file" accept=".json,application/json" class="hidden"></div>
-    <section class="backup-panel" aria-label="自動備份設定">
-     <h2>備份管理</h2>
-     <label class="backup-toggle"><input id="auto-backup" type="checkbox"> 儲存時自動備份</label>
-     <button id="choose-folder" type="button">選擇／重新授權備份資料夾</button>
-     <button id="download-mode" type="button">改用下載模式</button><p id="backup-mode"></p><p id="last-backup"></p>
-     <p id="backup-warning" role="status" class="backup-warning hidden"></p>
-     </section>
-    <section class="pwa-panel"><h2>詞間行動版</h2><p id="connection-state" role="status" aria-live="polite"></p><p id="offline-state" role="status">正在準備離線功能…</p><button id="install-button" class="theme-toggle" type="button">安裝／加入主畫面</button><p id="install-help" hidden></p><p>作品保存在此瀏覽器，請定期匯出 JSON。</p><button id="share-backup" class="theme-toggle" type="button">分享 JSON 備份</button><button id="confirm-backup" class="theme-toggle" type="button">確認備份已存妥</button></section>
-    <section class="cloud-panel" aria-label="帳號與雲端同步">
-     <h2>帳號與雲端同步</h2>
-     <p id="cloud-status" role="status" aria-live="polite">本機模式，尚未設定雲端。</p>
-     <p id="cloud-account"></p>
-     <details id="cloud-settings"><summary>雲端連線設定</summary>
-      <label for="cloud-url">Project URL</label><input id="cloud-url" type="url" placeholder="https://專案.supabase.co" autocomplete="off">
-      <label for="cloud-key">Publishable key</label><input id="cloud-key" type="text" placeholder="sb_publishable_…" autocomplete="off" spellcheck="false">
-      <button id="cloud-connect" type="button">儲存設定並連接</button>
-      <p>只填公開金鑰；不要填 Secret key 或資料庫密碼。登入中請先登出再改專案。</p>
-     </details>
-     <button id="cloud-offline-open" type="button" hidden>離線開啟上次帳號的本機資料</button>
-     <form id="cloud-auth-form">
-      <label for="cloud-email">電子郵件</label><input id="cloud-email" type="email" autocomplete="username" required>
-      <label for="cloud-password">密碼</label><input id="cloud-password" type="password" minlength="8" autocomplete="current-password" required>
-      <div class="cloud-actions"><button id="cloud-login" type="submit">登入</button><button id="cloud-register" type="button">註冊</button><button id="cloud-reset" type="button">忘記密碼</button></div>
-     </form>
-     <div id="cloud-signed-in" hidden><button id="cloud-sync" type="button">立即同步</button><button id="cloud-migrate" type="button">將未登入的本機作品複製到此帳號</button><button id="cloud-logout" type="button">登出（保留此帳號離線資料）</button></div>
-     <div id="cloud-password-reset" hidden><label for="cloud-new-password">設定新密碼</label><input id="cloud-new-password" type="password" minlength="8" autocomplete="new-password"><button id="cloud-update-password" type="button">更新密碼</button></div>
-     <div id="cloud-conflicts" aria-live="polite"></div>
-     <p class="cloud-help">已儲存作品會同步；尚未按儲存的文字只暫存在本機。離線補傳需重新開啟詞間並連網。</p>
-    </section>
-    <div class="sidebar-foot">
-     <span aria-hidden="true">✧</span> 每一句靈感，都值得被好好留下。
+     <!-- 備份與還原：預設收合 -->
+<details class="sidebar-fold">
+  <summary>備份與還原</summary>
+
+  <div class="backup-tools">
+    <button id="export-button" type="button">匯出 JSON 備份</button>
+    <button id="import-button" type="button">匯入備份</button>
+    <input id="import-file" type="file"
+           accept=".json,application/json" class="hidden">
+  </div>
+
+  <section class="backup-panel" aria-label="自動備份設定">
+    <label class="backup-toggle">
+      <input id="auto-backup" type="checkbox">
+      儲存時自動備份
+    </label>
+
+    <button id="choose-folder" type="button">
+      選擇／重新授權備份資料夾
+    </button>
+    <button id="download-mode" type="button">改用下載模式</button>
+
+    <p id="backup-mode"></p>
+    <p id="last-backup"></p>
+    <p id="backup-warning"
+       role="status" class="backup-warning hidden"></p>
+  </section>
+
+  <div class="sidebar-backup-actions">
+    <button id="share-backup" class="theme-toggle" type="button">
+      分享 JSON 備份
+    </button>
+    <button id="confirm-backup" class="theme-toggle" type="button">
+      確認備份已存妥
+    </button>
+  </div>
+</details>
+
+<!-- 安裝與離線使用：預設收合 -->
+<details class="sidebar-fold pwa-panel">
+  <summary>安裝與離線使用</summary>
+
+  <p id="connection-state" role="status" aria-live="polite"></p>
+  <p id="offline-state" role="status">正在準備離線功能…</p>
+
+  <button id="install-button" class="theme-toggle" type="button">
+    安裝／加入主畫面
+  </button>
+
+  <p id="install-help" hidden></p>
+  <p>作品保存在此瀏覽器，請定期匯出 JSON。</p>
+</details>
+
+<!-- 帳號狀態與同步按鈕：保持顯示 -->
+<section class="cloud-panel sidebar-cloud" aria-label="帳號與雲端同步">
+  <div class="cloud-compact">
+    <span id="cloud-compact-status" role="status" aria-live="polite">
+      ○ 本機模式
+    </span>
+    <button id="cloud-sync" type="button" hidden>同步</button>
+  </div>
+
+  <details class="sidebar-fold account-fold">
+    <summary>帳號設定</summary>
+
+    <p id="cloud-status" role="status" aria-live="polite">
+      本機模式，尚未設定雲端。
+    </p>
+    <p id="cloud-account"></p>
+
+    <details id="cloud-settings">
+      <summary>雲端連線設定</summary>
+
+      <label for="cloud-url">Project URL</label>
+      <input id="cloud-url" type="url"
+             placeholder="https://專案.supabase.co"
+             autocomplete="off">
+
+      <label for="cloud-key">Publishable key</label>
+      <input id="cloud-key" type="text"
+             placeholder="sb_publishable_…"
+             autocomplete="off" spellcheck="false">
+
+      <button id="cloud-connect" type="button">
+        儲存設定並連接
+      </button>
+
+      <p>
+        只填公開金鑰；不要填 Secret key 或資料庫密碼。
+        登入中請先登出再改專案。
+      </p>
+    </details>
+
+    <button id="cloud-offline-open" type="button" hidden>
+      離線開啟上次帳號的本機資料
+    </button>
+
+    <form id="cloud-auth-form">
+      <label for="cloud-email">電子郵件</label>
+      <input id="cloud-email" type="email"
+             autocomplete="username" required>
+
+      <label for="cloud-password">密碼</label>
+      <input id="cloud-password" type="password"
+             minlength="8" autocomplete="current-password" required>
+
+      <div class="cloud-actions">
+        <button id="cloud-login" type="submit">登入</button>
+        <button id="cloud-register" type="button">註冊</button>
+        <button id="cloud-reset" type="button">忘記密碼</button>
+      </div>
+    </form>
+
+    <div id="cloud-signed-in" hidden>
+      <button id="cloud-migrate" type="button">
+        將未登入的本機作品複製到此帳號
+      </button>
+      <button id="cloud-logout" type="button">
+        登出（保留此帳號離線資料）
+      </button>
     </div>
+
+    <div id="cloud-password-reset" hidden>
+      <label for="cloud-new-password">設定新密碼</label>
+      <input id="cloud-new-password" type="password"
+             minlength="8" autocomplete="new-password">
+      <button id="cloud-update-password" type="button">
+        更新密碼
+      </button>
+    </div>
+    <p class="cloud-help">
+      已儲存作品會同步；尚未按儲存的文字只暫存在本機。
+      離線補傳需重新開啟詞間並連網。
+    </p>
+  </details>
+  <div id="cloud-conflicts" aria-live="polite"></div>
+</section>
    </aside>
+   
    <section class="workspace editor-collapsed" aria-label="歌詞編輯區">
     <header class="topbar"><button id="sidebar-toggle" class="theme-toggle" type="button" aria-expanded="false" aria-controls="sidebar">☰ 作品</button>
      <div class="crumb">

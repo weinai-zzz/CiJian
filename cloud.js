@@ -10,11 +10,49 @@
  const $c=id=>document.getElementById(id);
  const online=()=>navigator.onLine;
  const recordError=e=>e?.message||String(e);
- function setStatus(text,type=''){
-  $c('cloud-status').textContent=text;$c('cloud-status').className=type;
-  const badge=$c('cloud-badge');badge.textContent=!user?'本機':type==='error'?'雲端需處理':text.includes('離線')?'離線待同步':text.includes('正在同步')?'同步中':text.includes('待補傳')?'待同步':text.startsWith('已與雲端')?'已同步':'雲端';
-  badge.title=text;
- }
+function setStatus(text, type = '') {
+  $c('cloud-status').textContent = text;
+  $c('cloud-status').className = type;
+
+  const badge = $c('cloud-badge');
+
+  badge.textContent =
+    !user ? '本機' :
+    type === 'error' ? '雲端需處理' :
+    text.includes('離線') ? '離線待同步' :
+    text.includes('正在同步') ? '同步中' :
+    text.includes('待補傳') ? '待同步' :
+    text.startsWith('已與雲端') ? '已同步' : '雲端';
+
+  badge.title = text;
+
+  const compact = $c('cloud-compact-status');
+
+  compact.textContent =
+    type === 'error' ? '⚠ 需處理' :
+    !user ? '○ 本機模式' :
+    offlineSession || !online() ? '○ 離線待同步' :
+    syncing ? '↻ 同步中' :
+    text.includes('待補傳') ? '● 待同步' :
+    '● 已連線';
+
+  compact.className =
+    type === 'error' ? 'error' :
+    user && online() && !offlineSession ? 'success' : '';
+
+  compact.title = text;
+
+  // 錯誤詳情與密碼重設需要直接讓使用者看見。
+  if (type === 'error') {
+    compact.closest('.cloud-panel')
+      .querySelector('.account-fold').open = true;
+  }
+
+  if (!$c('cloud-password-reset').hidden) {
+    compact.closest('.cloud-panel')
+      .querySelector('.account-fold').open = true;
+  }
+}
  function rememberedUser(){try{return config?JSON.parse(localStorage.getItem('cijian-last-user:'+config.url)||'null'):null}catch{return null}}
  function keyFor(project,id){return project+'|'+id;}
  function current(){return {scope,user,epoch};}
@@ -26,6 +64,7 @@
  function authView(){
   $c('cloud-account').textContent=user?'登入帳號：'+(user.email||user.id):'未登入：目前作品只保存在此瀏覽器。';
   $c('cloud-auth-form').hidden=!!user&&!offlineSession;$c('cloud-signed-in').hidden=!user;
+  $c('cloud-sync').hidden = !user;
   $c('cloud-connect').disabled=!!user||transition;
   $c('cloud-offline-open').hidden=online()||!!user||!rememberedUser();
  }
