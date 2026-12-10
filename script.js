@@ -15,12 +15,76 @@ function message(t,type=''){$('status-text').textContent=t;$('status-line').clas
 function currentRecord(){return records.find(r=>r.id===selectedId);}
 function changed(){markFirstWritten();dirty=true;updateCounts();updateHeading();message('有尚未儲存的修改。');renderHistory();}
 function updateHeading(){$('breadcrumb-title').textContent=fields.title.value.trim()||'新作品';}
-function renderList(){const q=$('search-input').value.toLowerCase(),k=$('kind-filter').value; $('work-count').textContent=records.length+' 個';const list=$('work-list');list.replaceChildren();const items=records.filter(r=>(filter==='all'||r.status===filter)&&(k==='all'||r.kind===k)&&[r.title,r.tags,r.lyrics,r.ko,r.zh,r.notes,r.song,r.artist,r.album,r.topic,r.source].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));for(const r of items){const b=document.createElement('button');b.className='work-item'+(r.id===selectedId?' active':'');b.type='button';for(const [cls,t] of [['work-title',r.title],['work-preview',r.kind+' · '+r.status],['work-preview',r.lyrics||r.ko||'尚未填寫'],['work-history','最近修改：'+formatWorkTime(r.updated_at)+' · '+revisionCount(r)+' 次'+(r.revision_history_complete===true?'':'（自本版起）')]]){const d=document.createElement('div');d.className=cls;d.textContent=t;b.append(d);}b.onclick=()=>requestSwitch(()=>{fill(r);goEditor();});list.append(b);}if(!items.length){const p=document.createElement('p');p.className='empty-list';p.textContent='沒有符合條件的作品。';list.append(p);}}
+function renderList(){const q=$('search-input').value.toLowerCase(),k=$('kind-filter').value; $('work-count').textContent=records.length+' 個';const list=$('work-list');list.replaceChildren();const items=records.filter(r=>(filter==='all'||r.status===filter)&&(k==='all'||r.kind===k)&&[r.title,r.tags,r.lyrics,r.ko,r.zh,r.notes,r.song,r.artist,r.album,r.topic,r.source].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));for(const r of items){const b=document.createElement('button');b.className='work-item'+(r.id===selectedId?' active':'');b.type='button';for(const [cls,t] of [['work-title',r.title],['work-preview',r.kind+' · '+r.status],['work-preview',r.lyrics||r.ko||'尚未填寫'],['work-history','最近修改：'+formatWorkTime(r.updated_at)+' · '+revisionCount(r)+' 次'+(r.revision_history_complete===true?'':'（自本版起）')]]){const d=document.createElement('div');d.className=cls;d.textContent=t;b.append(d);}b.onclick=()=>requestSwitch(()=>{fill(r);goEditor();});
+const row=document.createElement('div');row.className='work-row';
+const remove=document.createElement('button');remove.type='button';remove.className='work-delete';remove.textContent='刪除';remove.setAttribute('aria-label','刪除作品：'+r.title);remove.onclick=()=>deleteRecord(r.id);
+row.append(b,remove);setupWorkSwipe(row,b,remove);list.append(row);}if(!items.length){const p=document.createElement('p');p.className='empty-list';p.textContent='沒有符合條件的作品。';list.append(p);}}
+// 手機手指與電腦滑鼠共用左滑；滑動只顯示操作，不直接刪除。
+function closeWorkSwipes(except=null){
+  $$('.work-row').forEach(row=>{if(row!==except)row.closeSwipe?.();});
+}
+function setupWorkSwipe(row,card,remove){
+  const distance=76;let gesture=null,suppressUntil=0;
+  function settle(open){
+    row.classList.toggle('swipe-open',open);row.classList.remove('swipe-dragging');
+    row.style.setProperty('--swipe-offset',open?-distance+'px':'0px');
+    card.setAttribute('aria-expanded',String(open));remove.tabIndex=open?0:-1;
+    remove.setAttribute('aria-hidden',String(!open));
+  }
+  row.closeSwipe=()=>settle(false);
+  card.setAttribute('aria-describedby','swipe-help');
+  card.setAttribute('aria-expanded','false');settle(false);
+  row.addEventListener('pointerdown',e=>{
+    if(e.isPrimary===false||e.button!==0||e.target.closest('.work-delete'))return;
+    closeWorkSwipes(row);
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,open:row.classList.contains('swipe-open'),locked:false};
+    // Capture on the card so mouse drags finish even outside the row.
+    try{card.setPointerCapture(e.pointerId);}catch{}
+  });
+  row.addEventListener('pointermove',e=>{
+    if(!gesture||e.pointerId!==gesture.id)return;
+    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+    if(!gesture.locked){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+      if(Math.abs(dy)>Math.abs(dx)){gesture=null;return;}
+      gesture.locked=true;row.classList.add('swipe-dragging');
+    }
+    if(e.cancelable)e.preventDefault();
+    suppressUntil=Date.now()+500;
+    const offset=Math.max(-distance,Math.min(0,(gesture.open?-distance:0)+dx));
+    row.style.setProperty('--swipe-offset',offset+'px');
+  });
+  function finish(e,cancelled=false){
+    if(!gesture||e.pointerId!==gesture.id)return;
+    const g=gesture;gesture=null;
+    if(g.locked){
+      suppressUntil=Date.now()+500;
+      const offset=Number.parseFloat(row.style.getPropertyValue('--swipe-offset'))||0;
+      settle(cancelled?g.open:offset<-distance*.45);
+    }
+    try{if(card.hasPointerCapture(e.pointerId))card.releasePointerCapture(e.pointerId);}catch{}
+  }
+  row.addEventListener('pointerup',e=>finish(e));
+  row.addEventListener('pointercancel',e=>finish(e,true));
+  row.addEventListener('lostpointercapture',e=>finish(e,true));
+  card.addEventListener('click',e=>{
+    if(Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();return;}
+    if(row.classList.contains('swipe-open')){settle(false);e.preventDefault();e.stopImmediatePropagation();}
+  },true);
+  card.addEventListener('keydown',e=>{
+    if(e.key==='ArrowLeft'){e.preventDefault();closeWorkSwipes(row);settle(true);remove.focus();}
+    if(e.key==='ArrowRight'||e.key==='Escape'){e.preventDefault();settle(false);}
+  });
+  remove.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='ArrowRight'){e.preventDefault();settle(false);card.focus();}});
+  card.addEventListener('dragstart',e=>e.preventDefault());
+}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.work-row'))closeWorkSwipes();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeWorkSwipes();});
 const metaNames={song:'原曲名稱',artist:'原唱歌手',album:'專輯名稱',topic:'創作主題',source:'靈感來源'};
 function metaKeys(){return kind===kinds[1]?['song','artist','album']:kind===kinds[2]?['topic','source']:['topic'];}
 function buildMeta(r){$('extra-meta').replaceChildren();for(const k of metaKeys()){const l=document.createElement('label');l.textContent=metaNames[k];const i=document.createElement('input');i.id='meta-'+k;i.className='field-input';i.value=typeof r?.[k]==='string'?r[k]:'';i.oninput=changed;l.append(i);$('extra-meta').append(l);}}
 function cleanPrefs(p){const d=defaults();if(!p||typeof p!=='object')return d;const v=Array.isArray(p.visible)?d.visible.filter(k=>p.visible.includes(k)):d.visible;return {...d,visible:v.length?v:d.visible,layout:['tabs','stack','split'].includes(p.layout)?p.layout:d.layout,active:d.visible.includes(p.active)?p.active:d.active,pair:Array.isArray(p.pair)?p.pair.filter(k=>d.visible.includes(k)).slice(0,2):d.pair,font:Math.max(14,Math.min(26,Number(p.font)||16)),line:Math.max(1.4,Math.min(2.6,Number(p.line)||2)),numbers:p.numbers!==false,counts:p.counts!==false,sync:p.sync===true};}
-function fill(r,newKind=kinds[0]){firstWrittenAt=validTime(r?.first_written_at)||validTime(r?.created_at);selectedId=r?.id||null;kind=r?.kind||newKind;prefs=cleanPrefs(r?.prefs);for(const [k,e] of Object.entries(fields))e.value=typeof r?.[k]==='string'?r[k]:k==='status'?'草稿':'';buildMeta(r);$('kind-heading').textContent=kind;$('lyrics-heading').textContent=kind===kinds[1]?'中文填詞':kind===kinds[2]?'靈感內容':'歌詞內容';fields.lyrics.placeholder=kind===kinds[2]?'自由記下靈感…':'寫下你的歌詞…';$('korean-tools').classList.toggle('hidden',kind!==kinds[1]);$('section-tools').classList.toggle('hidden',kind===kinds[2]);$('convert-idea').classList.toggle('hidden',kind!==kinds[2]);$('delete-button').classList.toggle('hidden',!selectedId);$('delete-label').textContent='刪除';dirty=false;applyPrefs();updateHeading();renderList();renderHistory();message(r?'作品已開啟。':'準備好開始創作了嗎？');if(loadError)message('原本的本機資料無法讀取，已停止覆寫以保護資料。','error');}
+function fill(r,newKind=kinds[0]){firstWrittenAt=validTime(r?.first_written_at)||validTime(r?.created_at);selectedId=r?.id||null;kind=r?.kind||newKind;prefs=cleanPrefs(r?.prefs);for(const [k,e] of Object.entries(fields))e.value=typeof r?.[k]==='string'?r[k]:k==='status'?'草稿':'';buildMeta(r);$('kind-heading').textContent=kind;$('lyrics-heading').textContent=kind===kinds[1]?'中文填詞':kind===kinds[2]?'靈感內容':'歌詞內容';fields.lyrics.placeholder=kind===kinds[2]?'自由記下靈感…':'寫下你的歌詞…';$('korean-tools').classList.toggle('hidden',kind!==kinds[1]);$('section-tools').classList.toggle('hidden',kind===kinds[2]);$('convert-idea').classList.toggle('hidden',kind!==kinds[2]);$('delete-button').disabled=!selectedId;$('delete-label').textContent='刪除作品';dirty=false;applyPrefs();updateHeading();renderList();renderHistory();message(r?'作品已開啟。':'準備好開始創作了嗎？');if(loadError)message('原本的本機資料無法讀取，已停止覆寫以保護資料。','error');}
 // 收合僅影響窄螢幕的顯示，不重設欄位或未儲存修改。
 function setEditorExpanded(expanded){
   document.querySelector('.workspace').classList.toggle('editor-collapsed',!expanded);
@@ -82,11 +146,25 @@ $('save-button').onclick=()=>{
   records=old?records.map(x=>x.id===old.id?record:x):[record,...records];
   try{
     persist();selectedId=record.id;firstWrittenAt=record.first_written_at;dirty=false;
-    $('delete-button').classList.remove('hidden');$('delete-label').textContent='刪除';renderList();renderHistory();
+    $('delete-button').disabled=false;$('delete-label').textContent='刪除作品';renderList();renderHistory();
     message(contentChanged?'作品已儲存。':'顯示設定已儲存，未增加修改次數。','success');autoBackup();
   }catch{records=prev;renderHistory();message('儲存失敗，請檢查本機儲存權限或空間。','error');}
 };
-$('delete-button').onclick=()=>{if(!currentRecord()||!confirm('確定刪除這個作品？'))return;const prev=records;records=records.filter(r=>r.id!==selectedId);try{persist();fill(null);message('作品已刪除。','success');autoBackup();}catch{records=prev;message('刪除失敗。','error');}};
+// 列表與編輯區共用刪除流程；寫入失敗保留作品及編輯中的文字。
+function deleteRecord(id){
+  const target=records.find(r=>r.id===id);if(!target)return;
+  const deletingSelected=id===selectedId;
+  const warning=deletingSelected&&dirty?'目前尚未儲存的修改也會一併捨棄。\n':'';
+  if(!confirm('確定刪除「'+target.title+'」？\n'+warning+'刪除後可透過先前匯出的 JSON 備份還原。'))return;
+  const previous=records;records=records.filter(r=>r.id!==id);
+  try{persist();}catch{records=previous;message('刪除失敗，作品已保留。請檢查本機儲存權限或空間。','error');return;}
+  window.dispatchEvent(new CustomEvent('cijian-work-deleted',{detail:{id}}));
+  pendingSwitch=null;$('switch-notice').classList.add('hidden');
+  if(deletingSelected)fill(null);
+  else renderList();
+  message('已刪除「'+target.title+'」。'+(!deletingSelected&&dirty?'目前作品尚有未儲存的修改。':''),'success');autoBackup();
+}
+$('delete-button').onclick=()=>{if(selectedId)deleteRecord(selectedId);};
 $('convert-idea').onclick=()=>{if(!confirm('將目前靈感複製成新的自創歌詞？原本已儲存的靈感會保留。'))return;const r=draft();fill(null,kinds[0]);fields.title.value=r.title+'（歌詞）';fields.lyrics.value=r.lyrics;fields.tags.value=r.tags;fields.notes.value=[r.notes,r.source?'靈感來源：'+r.source:''].filter(Boolean).join('\n');$('meta-topic').value=r.topic||'';changed();};
 // 備份設定與時間紀錄：沿用原本作品儲存鍵，不影響既有作品。
 const BACKUP_KEY='cijian_backup_settings_v1';

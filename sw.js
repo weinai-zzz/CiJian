@@ -1,5 +1,5 @@
 /* 每次發佈修改 VERSION；只刪除本路徑的詞間快取。 */
-const VERSION = '997ba621cf53';
+const VERSION = '86cf7b0a23e1';
 const PREFIX = 'cijian-pwa-' + encodeURIComponent(self.registration.scope) + '-';
 const CACHE = PREFIX + VERSION;
 const ASSETS = ["./", "index.html", "style.css", "script.js", "mobile.css", "mobile.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];

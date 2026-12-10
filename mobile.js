@@ -51,6 +51,10 @@
     fill({...r,id:old?.id||null});dirty=true;$('recovery-notice').hidden=true;goEditor();checkpoint();message('已恢復暫存草稿，請按儲存作品。');
   };
   $('discard-draft').onclick=()=>{if(confirm('確定捨棄上次的暫存草稿？'))clearRecovery();};
+  window.addEventListener('cijian-work-deleted',e=>{
+    let snapshot;try{snapshot=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');}catch{}
+    if(recovery?.id===e.detail.id||snapshot?.id===e.detail.id)clearRecovery();
+  });
   // Hook every dirty-setting path, including programmatic section insertion and preferences.
   const originalChanged=changed,originalPref=prefChanged,originalFill=fill;
   changed=function(){originalChanged();clearTimeout(timer);timer=setTimeout(checkpoint,350);};

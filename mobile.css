@@ -49,3 +49,17 @@
 }
 .network-badge{display:inline-flex;align-items:center;white-space:nowrap;font-size:12px;color:var(--green);padding:6px 9px;background:var(--soft);border-radius:20px}.network-badge.offline{color:var(--danger)}
 @media(max-width:800px){.sidebar{height:min(100dvh,var(--visible-height))}}
+
+/* 全裝置左滑顯示刪除；卡片保留完整寬度。 */
+.swipe-help{font-size:11px;line-height:1.7;color:var(--muted);margin:0 0 10px}
+.work-row{position:relative;display:block;min-width:0;overflow:hidden;border-radius:12px;flex-shrink:0;isolation:isolate;touch-action:pan-y}
+.work-row .work-item,.sidebar .work-row .work-item{position:relative;z-index:1;display:block;width:100%;min-width:0;max-width:none;margin:0;background:var(--paper);transform:translateX(var(--swipe-offset,0px));transition:transform .18s ease;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.work-row.swipe-dragging .work-item{transition:none;cursor:grabbing}
+.work-row .work-item{cursor:grab}
+.work-row .work-item.active{background:var(--soft)}
+.work-delete{position:absolute;z-index:0;inset:0 0 0 auto;width:76px;min-height:44px;padding:8px;border:0;border-radius:0 12px 12px 0;background:var(--danger);color:var(--paper);font-size:13px;font-weight:700;visibility:hidden;cursor:pointer}
+.work-row.swipe-open .work-delete,.work-row.swipe-dragging .work-delete{visibility:visible}
+#delete-button{min-height:44px;padding:8px 12px;border:1px solid var(--danger);border-radius:9px;color:var(--danger);background:var(--paper);white-space:nowrap}
+#delete-button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:800px){.sidebar .work-row{width:100%}.sidebar .swipe-help{margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){.work-row .work-item{transition:none}}
