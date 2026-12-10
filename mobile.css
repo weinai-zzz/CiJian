@@ -176,3 +176,28 @@
 #cloud-signed-in[hidden] {
   display: none !important;
 }
+
+/* 手機獨立作品頁；桌面保留原列表 */
+#mobile-works-toggle,#mobile-works-page{display:none}
+#works-section,#works-filters{display:contents}
+@media(max-width:800px){
+ #mobile-works-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:12px 14px;margin:0 0 10px;border:0;border-radius:8px;background:var(--field,var(--paper));color:var(--ink);font:inherit;font-size:13px;text-align:left}
+ body .app > #mobile-works-page{display:block;position:absolute;inset:0;width:100%;height:100%;overflow-y:auto;overscroll-behavior:contain;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:var(--bg);z-index:2;transform:translateX(100%);visibility:hidden;pointer-events:none;transition:transform 350ms cubic-bezier(.22,.61,.36,1),visibility 0s 350ms}
+ body.mobile-works-open .app > #mobile-works-page{transform:translateX(0);visibility:visible;pointer-events:auto;transition-delay:0s}
+ body.mobile-works-open .app > .sidebar{transform:translateX(-100%);visibility:hidden;pointer-events:none;transition-delay:0s,350ms}
+ body.mobile-editor-from-works .app > #mobile-works-page{transform:translateX(-100%)}
+ .mobile-works-header{display:flex;align-items:center;gap:16px;padding:0 0 14px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+ .mobile-works-header h2{font-size:16px;margin:0;color:var(--ink);flex:1}
+ .mobile-works-header button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;min-height:32px;padding:0}
+ #mobile-works-page #works-filters{display:none}
+ #mobile-works-page:has(#works-filter-toggle[aria-expanded=true]) #works-filters{display:block;margin-bottom:16px}
+ #mobile-works-page .sidebar-heading{display:none}
+ #mobile-works-page .search-wrap,#mobile-works-page #kind-filter,#mobile-works-page .filters{width:100%;margin:0 0 10px}
+ #mobile-works-page .work-list{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;max-height:none;min-height:0;overflow:visible;scroll-snap-type:none}
+ #mobile-works-page .work-row{width:100%;flex-shrink:0}
+ #mobile-works-page .work-item{width:100%;min-width:0;max-width:none;min-height:80px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--field,var(--paper));color:var(--ink)}
+ #mobile-works-page .work-title{font-size:15px;font-weight:500}
+ #mobile-works-page .work-preview{font-size:12px;margin-top:6px}
+ #mobile-works-page .work-preview:nth-child(n+3),#mobile-works-page .work-history{display:none}
+}
+@media(max-width:800px) and (prefers-reduced-motion:reduce){body .app > #mobile-works-page{transition:none!important}}

@@ -2,31 +2,8 @@
 'use strict';
 (() => {
   const mobile = matchMedia('(max-width:800px)'), sidebar=$('sidebar');
-  let lastFocus=null;
-  function setMenu(open){
-    if(open){document.body.classList.remove('focus-mode');$('focus-toggle').textContent='專注編輯';$('focus-toggle').setAttribute('aria-pressed','false');lastFocus=document.activeElement;}
-    document.body.classList.toggle('menu-open',open);
-    $('sidebar-toggle').setAttribute('aria-expanded',String(open));
-    $('sidebar-backdrop').hidden=!open;
-    sidebar.inert=mobile.matches&&!open;
-    document.querySelector('.workspace').inert=mobile.matches&&open;
-    if(open)$('sidebar-close').focus();else if(lastFocus&&mobile.matches)lastFocus.focus();
-  }
-  $('sidebar-toggle').onclick=()=>setMenu(true);
-  $('sidebar-close').onclick=() =>setMenu(false);
-  $('sidebar-backdrop').onclick=()=>setMenu(false);
-  document.addEventListener('keydown',e=>{
-    if(!document.body.classList.contains('menu-open'))return;
-    if(e.key==='Escape'){setMenu(false);return;}
-    if(e.key==='Tab'){
-      const items=[...sidebar.querySelectorAll('button,input,select,a[href]')].filter(el=>!el.disabled&&el.getClientRects().length);
-      const first=items[0],last=items[items.length-1];
-      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
-      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
-    }
-  });
-  sidebar.addEventListener('click',e=>{if(e.target.closest('.creation-option,.work-item')&&mobile.matches){setMenu(false);if(!$('switch-notice').classList.contains('hidden'))$('cancel-switch').focus();}});
-  mobile.addEventListener('change',()=>setMenu(false));setMenu(false);
+  // 手機雙頁導覽由 script.js 統一控制。
+  initMobileNavigation();
   // Preserve the editor-collapse feature without hiding the initial writing surface.
   setEditorExpanded(true);
   const originalSetExpanded=setEditorExpanded;
@@ -150,3 +127,5 @@
     if(!hadController)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloading&&!registration?.waiting)$('update-notice').hidden=true;},{once:true});
   }else $('offline-state').textContent='請透過 HTTPS 網址開啟以啟用安裝及離線功能。';
 })();
+
+

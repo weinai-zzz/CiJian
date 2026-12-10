@@ -112,6 +112,9 @@
      <button id="original-entry" class="creation-option" type="button" data-kind="自創歌詞" data-hint="寫下你的原創故事與旋律…"><span aria-hidden="true">✎</span><span class="creation-copy"><strong>自創歌詞</strong><small>從第一句開始，寫自己的歌</small></span></button> <button id="korean-entry" class="creation-option" type="button" data-kind="韓文歌填詞" data-hint="為喜歡的韓文歌曲，寫下你的中文歌詞…"><span aria-hidden="true">文</span><span class="creation-copy"><strong>韓文歌填詞</strong><small>跟著旋律，寫出中文新詞</small></span></button> <button id="ideas-entry" class="creation-option" type="button" data-kind="靈感放置區" data-hint="隨手記下旋律、句子、關鍵字與零碎靈感…"><span aria-hidden="true">✦</span><span class="creation-copy"><strong>靈感放置區</strong><small>暫存旋律、句子與關鍵字</small></span></button>
     </div>
     
+    <button id="mobile-works-toggle" type="button" aria-controls="mobile-works-page"><span>我的作品</span><span class="works-chevron" aria-hidden="true">›</span></button>
+    <div id="works-section">
+    <div id="works-filters">
     <div class="sidebar-heading">
      <h2>我的作品</h2>
      <span id="work-count" class="count">0 首</span>
@@ -130,7 +133,9 @@
         鍵盤可按 ← 顯示刪除。
     </p>
     </details>
+    </div>
     <div id="work-list" class="work-list" aria-label="作品列表"></div>
+    </div>
      <!-- 備份與還原：預設收合 -->
 <details class="sidebar-fold">
   <summary>備份與還原</summary>
@@ -270,8 +275,12 @@
 </section>
    </aside>
    
+   <section id="mobile-works-page" aria-label="我的作品" inert>
+    <header class="mobile-works-header"><button id="works-back" type="button">‹ 返回</button><h2>我的作品</h2><button id="works-filter-toggle" type="button" aria-expanded="false" aria-controls="works-filters">篩選</button></header>
+    <div id="mobile-works-slot"></div>
+   </section>
    <section class="workspace editor-collapsed" aria-label="歌詞編輯區">
-    <header class="topbar"><button id="sidebar-toggle" class="theme-toggle" type="button" aria-expanded="false" aria-controls="sidebar">☰ 作品</button>
+    <header class="topbar"><button id="sidebar-toggle" class="theme-toggle" type="button" aria-expanded="false" aria-controls="sidebar">‹ 返回</button>
      <div class="crumb">
       <span>我的作品</span><span aria-hidden="true">›</span><strong id="breadcrumb-title">新作品</strong>
      </div>
