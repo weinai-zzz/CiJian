@@ -3,6 +3,19 @@
 (() => {
   const mobile = matchMedia('(max-width:800px)'), sidebar=$('sidebar');
   // 手機雙頁導覽由 script.js 統一控制。
+  // Keep the action bar outside the scrolling region on mobile only.
+  const workspace=document.querySelector('.workspace');
+  const footer=workspace.querySelector('.editor-footer');
+  const footerHome=document.createComment('desktop editor footer');
+  footer.before(footerHome);
+  function layoutEditorFooter(){
+    if(mobile.matches){workspace.appendChild(footer);}
+    else{footerHome.after(footer);}
+  }
+  if(mobile.addEventListener)mobile.addEventListener('change',layoutEditorFooter);
+  else mobile.addListener(layoutEditorFooter);
+  layoutEditorFooter();
+
 
   // Preserve the editor-collapse feature without hiding the initial writing surface.
   setEditorExpanded(true);

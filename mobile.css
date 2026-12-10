@@ -202,7 +202,7 @@
 }
 @media(max-width:800px) and (prefers-reduced-motion:reduce){body .app > #mobile-works-page{transition:none!important}}
 
-/* Mobile hit testing: only the visible panel can receive touches.  iOS 頂部安全區域修正 */
+/* Mobile hit testing: only the visible panel can receive touches. */
 @media(max-width:800px){
  body .app > .sidebar{pointer-events:auto;visibility:visible;transform:translateX(0);}
  body.mobile-detail-open .app > .sidebar,body.mobile-works-open .app > .sidebar{pointer-events:none;visibility:hidden;transform:translateX(-100%);}
@@ -210,7 +210,6 @@
  body.mobile-detail-open .app > .workspace,body.mobile-works-open .app > #mobile-works-page{pointer-events:auto;}
  #sidebar-backdrop,#launch-screen.ready{display:none!important;}
 }
-
 
 @media(max-width:800px){
  html,body{width:100%;height:100%;overflow:hidden;margin:0;}
@@ -227,4 +226,19 @@
  body .app > .sidebar, body .app > .workspace, body .app > #mobile-works-page{padding-top:calc(env(safe-area-inset-top, 0px) + 36px);}
  body .app > #mobile-works-page .mobile-works-header{position:relative;z-index:1;filter:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
  body .app > #mobile-works-page .mobile-works-header button{min-height:44px;}
+}
+
+/* The workspace slides as a unit; only its content scrolls. */
+.workspace-scroll{display:contents;}
+@media(max-width:800px){
+ body .app > .workspace{display:flex;flex-direction:column;overflow:hidden;padding:0;}
+ .workspace-scroll{display:block;flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 36px) max(12px,env(safe-area-inset-right)) 16px max(12px,env(safe-area-inset-left));}
+ body .workspace > .editor-footer{position:relative;inset:auto;flex:0 0 auto;width:100%;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box;}
+ body .workspace > .editor-footer .stats{flex:none;width:100%;}
+ body .workspace > .editor-footer .actions{display:flex;flex:none;width:100%;flex-wrap:wrap;justify-content:flex-end;gap:6px;}
+ body .workspace > .editor-footer button{flex:1 0 auto;max-width:none;white-space:nowrap;min-height:44px;padding:0 10px;font-size:12px;justify-content:center;}
+ body .workspace > .editor-footer .save-btn{flex:1 0 auto;max-width:none;}
+ body.editor-closed .workspace > .editor-footer,body .workspace.editor-collapsed > .editor-footer{display:none;}
+ body.persisting .workspace > .editor-footer{pointer-events:none;}
+ body.keyboard-open .workspace > .editor-footer{padding-bottom:8px;}
 }
