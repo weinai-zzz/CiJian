@@ -14,7 +14,7 @@
 .crumb{overflow-wrap:anywhere;min-width:0}.crumb strong{max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:800px){
  body{overflow-x:hidden}.app{display:block;min-height:100dvh}.workspace{width:100%;padding:calc(14px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(146px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
- .sidebar{display:flex;position:fixed;inset:0 auto 0 0;width:min(360px,90vw);height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;z-index:100;background:var(--bg);padding:calc(16px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));border-right:1px solid var(--line);transform:translateX(-105%);visibility:hidden;transition:transform .2s,visibility .2s;box-shadow:12px 0 35px #0002}
+ .sidebar{display:flex;position:absolute;inset:0;width:100%;height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;z-index:100;background:var(--bg);padding:calc(16px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));border-right:1px solid var(--line);transform:translateX(-105%);visibility:hidden;transition:transform .2s,visibility .2s;box-shadow:12px 0 35px #0002}
  body.menu-open{overflow:hidden}body.menu-open .sidebar{transform:translateX(0);visibility:visible}
  #sidebar-backdrop{position:fixed;inset:0;z-index:99;background:#0007}
  #sidebar-toggle,#sidebar-close{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
@@ -209,4 +209,14 @@
  body .app > .workspace,body .app > #mobile-works-page{pointer-events:none;}
  body.mobile-detail-open .app > .workspace,body.mobile-works-open .app > #mobile-works-page{pointer-events:auto;}
  #sidebar-backdrop,#launch-screen.ready{display:none!important;}
+}
+
+@media(max-width:800px){
+ html,body{width:100%;height:100%;overflow:hidden;margin:0;}
+ body .app{position:relative;display:block;width:100%;max-width:none;height:100vh;height:100dvh;min-height:0;margin:0;overflow:hidden;}
+ body .app > .sidebar,body .app > .workspace,body .app > #mobile-works-page{position:absolute;inset:0;width:100%;max-width:none;min-width:0;height:100%;min-height:0;margin:0;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;}
+ body .app > .sidebar{display:flex;border:0;box-shadow:none;background:var(--sidebar,var(--bg));padding-right:max(18px,env(safe-area-inset-right));}
+ body #sidebar-close,body #sidebar-backdrop{display:none!important;}
+ body .app > .workspace,body .app > #mobile-works-page{background:var(--bg);}
+ body.mobile-detail-open .app > .workspace{height:min(100%,var(--visible-height,100dvh));}
 }

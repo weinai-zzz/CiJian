@@ -205,3 +205,27 @@
 .work-history-panel p{font-size:11px;color:var(--muted);line-height:1.6;margin:10px 0 0}
 .work-history{font-size:10px;color:var(--muted);margin-top:9px;line-height:1.6;overflow-wrap:anywhere}
 @media(max-width:520px){.work-history-panel dl{grid-template-columns:1fr}.work-history-panel dl>div{display:grid;grid-template-columns:90px 1fr;gap:8px}.work-history-panel dt{margin:0;line-height:1.8}}
+
+/* 手機雙頁導覽：側欄為首頁，編輯區從右側滑入。 */
+@media (max-width:800px){
+  body{overflow:hidden;}
+  body .app{position:relative;display:block;width:100%;height:100dvh;min-height:0;overflow:hidden;}
+  body .app > .sidebar, body .app > .workspace{
+    position:absolute;inset:0;width:100%;max-width:none;height:100%;min-height:0;
+    overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
+    transition:transform 350ms cubic-bezier(.22,.61,.36,1),visibility 0s 350ms;
+  }
+  body .app > .sidebar{transform:translateX(0);visibility:visible;box-shadow:none;border-right:0;z-index:1;transition-delay:0s;}
+  body .app > .workspace{transform:translateX(100%);visibility:hidden;z-index:2;background:var(--bg);pointer-events:none;}
+  body.mobile-detail-open .app > .sidebar{transform:translateX(-100%);visibility:hidden;pointer-events:none;transition-delay:0s,350ms;}
+  body.mobile-detail-open .app > .workspace{transform:translateX(0);visibility:visible;pointer-events:auto;transition-delay:0s;}
+  body #sidebar-backdrop{display:none!important;}
+  body #sidebar-close{display:none;}
+  body #sidebar-toggle,body.focus-mode #sidebar-toggle{display:inline-flex;}
+  /* 滑動容器內的工具列仍貼齊可見視窗底部。 */
+  body .app > .workspace{height:min(100dvh,var(--visible-height,100dvh));}
+  body .workspace .editor-footer{bottom:0;}
+}
+@media (max-width:800px) and (prefers-reduced-motion:reduce){
+  body .app > .sidebar,body .app > .workspace{transition:none!important;}
+}

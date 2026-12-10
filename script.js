@@ -138,6 +138,7 @@ function initMobileNavigation(){
   $('works-back').onclick=()=>showMobilePage(false,true);
   $('works-filter-toggle').onclick=()=>{const b=$('works-filter-toggle');b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true'));};
   $('sidebar-toggle').onclick=()=>showMobilePage(editorReturn==='works'?'works':false,true);
+  $('sidebar-close').onclick=null;
   if(mobileNavigation.addEventListener) mobileNavigation.addEventListener('change',layout);
   else mobileNavigation.addListener(layout);
   layout();
