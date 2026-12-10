@@ -120,9 +120,10 @@ function showMobilePage(detail, focus = false){
   document.body.classList.toggle('mobile-detail-open',active && next==='editor');
   document.body.classList.toggle('mobile-works-open',active && next==='works');
   document.body.classList.toggle('mobile-editor-from-works',active && next==='editor' && editorReturn==='works');
-  sidebar.inert=active && next!=='home';
-  workspace.inert=active && next!=='editor';
-  works.inert=!active || next!=='works';
+  // CSS controls hit testing; do not lock whole panels with inert on mobile.
+  sidebar.removeAttribute('inert');
+  workspace.removeAttribute('inert');
+  works.removeAttribute('inert');
   $('sidebar-toggle').setAttribute('aria-expanded',String(active && next==='home'));
   if(active && focus) (next==='editor' ? $('sidebar-toggle') : next==='works' ? $('works-back') : $('mobile-works-toggle')).focus({preventScroll:true});
 }
@@ -137,7 +138,8 @@ function initMobileNavigation(){
   $('works-back').onclick=()=>showMobilePage(false,true);
   $('works-filter-toggle').onclick=()=>{const b=$('works-filter-toggle');b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true'));};
   $('sidebar-toggle').onclick=()=>showMobilePage(editorReturn==='works'?'works':false,true);
-  mobileNavigation.addEventListener('change',layout);
+  if(mobileNavigation.addEventListener) mobileNavigation.addEventListener('change',layout);
+  else mobileNavigation.addListener(layout);
   layout();
 }
 function goEditor(){
@@ -281,6 +283,7 @@ $('import-file').onchange=async e=>{
 };
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 fill(null);
+initMobileNavigation();
 
 renderBackup();setInterval(renderBackup,60000);window.addEventListener('focus',renderBackup);
 

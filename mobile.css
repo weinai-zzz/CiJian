@@ -201,3 +201,12 @@
  #mobile-works-page .work-preview:nth-child(n+3),#mobile-works-page .work-history{display:none}
 }
 @media(max-width:800px) and (prefers-reduced-motion:reduce){body .app > #mobile-works-page{transition:none!important}}
+
+/* Mobile hit testing: only the visible panel can receive touches. */
+@media(max-width:800px){
+ body .app > .sidebar{pointer-events:auto;visibility:visible;transform:translateX(0);}
+ body.mobile-detail-open .app > .sidebar,body.mobile-works-open .app > .sidebar{pointer-events:none;visibility:hidden;transform:translateX(-100%);}
+ body .app > .workspace,body .app > #mobile-works-page{pointer-events:none;}
+ body.mobile-detail-open .app > .workspace,body.mobile-works-open .app > #mobile-works-page{pointer-events:auto;}
+ #sidebar-backdrop,#launch-screen.ready{display:none!important;}
+}

@@ -3,7 +3,7 @@
 (() => {
   const mobile = matchMedia('(max-width:800px)'), sidebar=$('sidebar');
   // 手機雙頁導覽由 script.js 統一控制。
-  initMobileNavigation();
+
   // Preserve the editor-collapse feature without hiding the initial writing surface.
   setEditorExpanded(true);
   const originalSetExpanded=setEditorExpanded;
