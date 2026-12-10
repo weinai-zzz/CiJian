@@ -1,20 +1,32 @@
 /* PWA 安裝、離線狀態、草稿救援與行動版互動。沿用 script.js 的資料模型。 */
 'use strict';
 (() => {
-  const mobile = matchMedia('(max-width:800px)'), sidebar=$('sidebar');
-  // 手機雙頁導覽由 script.js 統一控制。
-  // Keep the action bar outside the scrolling region on mobile only.
-  const workspace=document.querySelector('.workspace');
-  const footer=workspace.querySelector('.editor-footer');
-  const footerHome=document.createComment('desktop editor footer');
-  footer.before(footerHome);
-  function layoutEditorFooter(){
-    if(mobile.matches){workspace.appendChild(footer);}
-    else{footerHome.after(footer);}
-  }
-  if(mobile.addEventListener)mobile.addEventListener('change',layoutEditorFooter);
-  else mobile.addListener(layoutEditorFooter);
-  layoutEditorFooter();
+  const mobile = matchMedia('(max-width:800px)');
+
+const workspace = document.querySelector('.workspace');
+const footer = workspace.querySelector('.editor-footer');
+
+const footerHome = document.createComment(
+    'desktop editor footer'
+);
+
+footer.before(footerHome);
+
+function layoutEditorFooter() {
+    if (mobile.matches) {
+        workspace.appendChild(footer);
+    } else {
+        footerHome.after(footer);
+    }
+}
+
+if (mobile.addEventListener) {
+    mobile.addEventListener('change', layoutEditorFooter);
+} else {
+    mobile.addListener(layoutEditorFooter);
+}
+
+layoutEditorFooter();
 
 
   // Preserve the editor-collapse feature without hiding the initial writing surface.
@@ -70,20 +82,59 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint();else checkUpdates();});
   window.addEventListener('pagehide',checkpoint);
 
-  // VisualViewport keeps the toolbar above software keyboards, including iOS Safari.
-  const viewport=window.visualViewport;
-  let fullHeight=window.innerHeight;
-  function adaptViewport(){
-    const v=viewport,editable=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
-    if(!editable)fullHeight=window.innerHeight;
-    const reduced=v?fullHeight-v.height:0,keyboard=editable&&reduced>120&&(v?.scale||1)<1.1;
-    const inset=keyboard&&v?Math.max(0,window.innerHeight-v.height-v.offsetTop):0;
-    document.documentElement.style.setProperty('--keyboard-inset',inset+'px');
-    document.documentElement.style.setProperty('--visible-height',(v?.height||window.innerHeight)+'px');
-    document.body.classList.toggle('keyboard-open',keyboard);
-  }
-  viewport?.addEventListener('resize',adaptViewport);viewport?.addEventListener('scroll',adaptViewport);
-  window.addEventListener('resize',adaptViewport);document.addEventListener('focusin',adaptViewport);document.addEventListener('focusout',()=>setTimeout(adaptViewport,150));adaptViewport();
+  // 手機可視區域與鍵盤高度控制
+const viewport = window.visualViewport;
+let fullHeight = window.innerHeight;
+
+function adaptViewport() {
+    const v = viewport;
+
+    const editable = /^(INPUT|TEXTAREA|SELECT)$/.test(
+        document.activeElement?.tagName || ''
+    );
+
+    if (!editable) {
+        fullHeight = window.innerHeight;
+    }
+
+    const reduced = v ? fullHeight - v.height : 0;
+
+    const keyboard =
+        editable &&
+        reduced > 120 &&
+        (v?.scale || 1) < 1.1;
+
+    const inset = keyboard && v
+        ? Math.max(0, window.innerHeight - v.height - v.offsetTop)
+        : 0;
+
+    document.documentElement.style.setProperty(
+        '--keyboard-inset',
+        inset + 'px'
+    );
+
+    // 只有鍵盤開啟時才縮小可視高度
+    document.documentElement.style.setProperty(
+        '--visible-height',
+        keyboard && v ? v.height + 'px' : '100dvh'
+    );
+
+    document.body.classList.toggle(
+        'keyboard-open',
+        keyboard
+    );
+}
+
+viewport?.addEventListener('resize', adaptViewport);
+viewport?.addEventListener('scroll', adaptViewport);
+
+window.addEventListener('resize', adaptViewport);
+document.addEventListener('focusin', adaptViewport);
+document.addEventListener('focusout', () =>
+    setTimeout(adaptViewport, 150)
+);
+
+adaptViewport();
 
   function themeMeta(){$('theme-color').content=document.documentElement.dataset.theme==='dark'?'#18221e':'#f6f7f3';}
   new MutationObserver(themeMeta).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});themeMeta();

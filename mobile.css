@@ -224,7 +224,17 @@
 
 @media(max-width:800px){
  html,body{width:100%;height:100%;overflow:hidden;margin:0;}
- body .app{position:relative;display:block;width:100%;max-width:none;height:100vh;height:100dvh;min-height:0;margin:0;overflow:hidden;}
+ body .app {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+}
  body .app > .sidebar,body .app > .workspace,body .app > #mobile-works-page{position:absolute;inset:0;width:100%;max-width:none;min-width:0;height:100%;min-height:0;margin:0;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;}
  body .app > .sidebar{display:flex;border:0;box-shadow:none;background:var(--sidebar,var(--bg));padding-right:max(18px,env(safe-area-inset-right));}
  body #sidebar-close,body #sidebar-backdrop{display:none!important;}
