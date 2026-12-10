@@ -1,7 +1,7 @@
 /* Supabase 帳號、離線資料、Realtime 與畫面銜接。沒有設定時維持本機模式。 */
 'use strict';
 (() => {
- const S=window.TzuChienSync,configKey='cijian_cloud_config_v1';
+ const S=window.TzuChienSync||window.CijianSync,configKey='cijian_cloud_config_v1';
  const store=new S.IDBStore(window.indexedDB);
  let client=null,engine=null,user=null,scope='guest',epoch=0,transition=false,savePromise=null;
  let timer=null,retry=1000,syncing=false,lastError='',channel=null,subscription=null,switchChain=Promise.resolve(),realtimeReady=false;
@@ -131,13 +131,18 @@
   saved(){window.dispatchEvent(new Event('cijian-work-saved'));refresh();},
   get busy(){return transition;}
  };
+ // 舊版程式也能使用此修正；相容識別碼不影響 TzuChien 對外名稱。
+ window.CijianCloud=api;
  $c('cloud-copy-draft').onclick=()=>{
   const record=draft();record.title=(record.title||'未命名作品')+'（草稿副本）';fill({...record,id:null});dirty=true;goEditor();$('save-button').click();
  };
  $c('cloud-load-remote').onclick=async()=>{if(!confirm('確定捨棄目前尚未儲存的修改，載入最新雲端版本？'))return;dirty=false;await refresh();};
  function readConfig(){
   let stored=null;try{stored=JSON.parse(localStorage.getItem(configKey)||'null')}catch{}
-  const preset=window.TZUCHIEN_CLOUD_CONFIG||window.CIJIAN_CLOUD_CONFIG; // 相容既有公開連線設定return stored||(preset?.url&&preset?.publishableKey?preset:null);
+  // 相容既有公開連線設定；保持 return 獨立一行，避免被註解遮蔽。
+  const preset=window.TZUCHIEN_CLOUD_CONFIG||window.CIJIAN_CLOUD_CONFIG;
+  if(stored?.url&&stored?.publishableKey)return stored;
+  return preset?.url&&preset?.publishableKey?preset:null;
  }
  function validateConfig(value){
   const url=new URL(value.url);if(url.protocol!=='https:'||url.pathname!=='/'||url.search||url.hash)throw Error('Project URL 請填 https://專案.supabase.co，不要附加路徑。');
@@ -146,9 +151,10 @@
  }
  async function connect(value){
   const connectIntent=++authIntent;config=validateConfig(value);authView();
-  if(!window.TzuChienSupabase?.createClient)throw Error('缺少 Supabase SDK，請重新上傳 vendor 資料夾。');
+  const SDK=window.TzuChienSupabase||window.CijianSupabase;
+  if(!SDK?.createClient)throw Error('缺少 Supabase SDK，請重新上傳 vendor 資料夾。');
   if(client){subscription?.unsubscribe();await client.removeAllChannels();client.auth.stopAutoRefresh();}
-  client=window.TzuChienSupabase.createClient(config.url,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'cijian-auth-'+new URL(config.url).host}});
+  client=SDK.createClient(config.url,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'cijian-auth-'+new URL(config.url).host}});
   $c('cloud-url').value=config.url;$c('cloud-key').value=config.publishableKey;
   const activeClient=client;
   const {data}=activeClient.auth.onAuthStateChange((event,session)=>{
