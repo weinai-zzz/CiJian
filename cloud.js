@@ -42,16 +42,20 @@ function setStatus(text, type = '') {
 
   compact.title = text;
 
-  // 錯誤詳情與密碼重設需要直接讓使用者看見。
-  if (type === 'error') {
-    compact.closest('.cloud-panel')
-      .querySelector('.account-fold').open = true;
-  }
+  // 錯誤詳情與密碼重設直接顯示
+const accountFold = compact
+  .closest('.cloud-panel')
+  ?.querySelector('.account-fold');
 
-  if (!$c('cloud-password-reset').hidden) {
-    compact.closest('.cloud-panel')
-      .querySelector('.account-fold').open = true;
-  }
+if(
+  accountFold &&
+  (
+    type === 'error' ||
+    !$c('cloud-password-reset').hidden
+  )
+){
+  accountFold.open = true;
+}
 }
  function rememberedUser(){try{return config?JSON.parse(localStorage.getItem('cijian-last-user:'+config.url)||'null'):null}catch{return null}}
  function keyFor(project,id){return project+'|'+id;}
@@ -112,8 +116,37 @@ function setStatus(text, type = '') {
   syncing=true;lastError='';await refresh();
   try{await active.sync();if(same(ctx)){retry=1000;lastError='';notifyTabs();}}
   catch(e){if(same(ctx)){lastError=recordError(e);retry=Math.min(retry*2,60000);schedule(retry);}}
-  finally{if(same(ctx)){syncing=false;await refresh();const s=await active.state();if(!lastError&&s.entries.some(e=>(e.pending||e.flight)&&!e.conflict))schedule(250);}}
- }
+  finally{
+  if(same(ctx)){
+    syncing = false;
+
+    try{
+      await refresh();
+
+      const s = await active.state();
+
+      if(
+        same(ctx) &&
+        !lastError &&
+        s.entries.some(
+          e=>(e.pending||e.flight)&&!e.conflict
+        )
+      ){
+        schedule(250);
+      }
+
+    }catch(e){
+      if(same(ctx)){
+        lastError = recordError(e);
+        setStatus(
+          '讀取同步狀態失敗：'+lastError,
+          'error'
+        );
+      }
+    }
+  }
+}
+}
  function transportFor(api,account){return {
   async get(id){const {data,error}=await api.from('lyrics').select('*').eq('user_id',account).eq('id',id).maybeSingle();if(error)throw error;return data;},
   async list(){let all=[];for(let page=0;;page++){const {data,error}=await api.from('lyrics').select('*').eq('user_id',account).order('id').range(page*500,page*500+499);if(error)throw error;all.push(...data);if(data.length<500)return all;if(page>10000)throw Error('雲端作品過多，已停止同步。');}},
@@ -129,7 +162,9 @@ function setStatus(text, type = '') {
  }
  async function switchUser(nextUser,offline=false){
   const nextScope=nextUser?keyFor(config.url,nextUser.id):'guest';
-  if(scope===nextScope){user=nextUser;offlineSession=offline;authView();if(engine){if(!offline)listen(nextUser,epoch);schedule(0);}return;}
+  if(scope===nextScope){
+	  user=nextUser;offlineSession=offline;
+  authView();if(engine){if(!offline)listen(nextUser,epoch);schedule(0);}return;}
   transition=true;authView();clearTimeout(timer);engine?.stop();
   if(savePromise)try{await savePromise;}catch{}
   while(persistenceBusy)await new Promise(resolve=>setTimeout(resolve,0));

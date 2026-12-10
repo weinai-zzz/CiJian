@@ -26,7 +26,21 @@ function message(t,type=''){$('status-text').textContent=t;$('status-line').clas
 function currentRecord(){return records.find(r=>r.id===selectedId);}
 function changed(){markFirstWritten();dirty=true;updateCounts();updateHeading();message('有尚未儲存的修改。');renderHistory();}
 function updateHeading(){$('breadcrumb-title').textContent=fields.title.value.trim()||'新作品';}
-function renderList(){const q=$('search-input').value.toLowerCase(),k=$('kind-filter').value; $('work-count').textContent=records.length+' 個';const list=$('work-list');list.replaceChildren();const items=records.filter(r=>(filter==='all'||r.status===filter)&&(k==='all'||r.kind===k)&&[r.title,r.tags,r.lyrics,r.ko,r.zh,r.notes,r.song,r.artist,r.album,r.topic,r.source].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));for(const r of items){const b=document.createElement('button');b.className='work-item'+(r.id===selectedId?' active':'');b.type='button';for(const [cls,t] of [['work-title',r.title],['work-preview',r.kind+' · '+r.status],['work-preview',r.lyrics||r.ko||'尚未填寫'],['work-history','最近修改：'+formatWorkTime(r.updated_at)+' · '+revisionCount(r)+' 次'+(r.revision_history_complete===true?'':'（自本版起）')]]){const d=document.createElement('div');d.className=cls;d.textContent=t;b.append(d);}b.onclick=()=>requestSwitch(()=>{fill(r);goEditor();});
+function renderList(){const q=$('search-input').value.toLowerCase(),k=$('kind-filter').value; $('work-count').textContent=records.length+' 個';
+const list=$('work-list');list.replaceChildren();
+const items=records.filter(r=>(filter==='all'||r.status===filter)&&(k==='all'||r.kind===k)&&[r.title,r.tags,r.lyrics,r.ko,r.zh,r.notes,r.song,r.artist,r.album,r.topic,r.source].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));for(const r of items){const b=document.createElement('button');b.className='work-item'+(r.id===selectedId?' active':'');b.type='button';
+for(const [cls,t] of [['work-title',r.title],['work-preview',r.kind+' · '+r.status],['work-preview',r.lyrics||r.ko||'尚未填寫'],['work-history','最近修改：'+formatWorkTime(r.updated_at)+' · '+revisionCount(r)+' 次'+(r.revision_history_complete===true?'':'（自本版起）')]]){const d=document.createElement('div');d.className=cls;d.textContent=t;b.append(d);}
+b.onclick = () => requestSwitch(() => {
+  const latest = records.find(x => x.id === r.id);
+
+  if (!latest) {
+    message('此作品已不存在。', 'error');
+    return;
+  }
+
+  fill(latest);
+  goEditor();
+});
 const row=document.createElement('div');row.className='work-row';
 const remove=document.createElement('button');remove.type='button';remove.className='work-delete';remove.textContent='刪除';remove.setAttribute('aria-label','刪除作品：'+r.title);remove.onclick=()=>deleteRecord(r.id);
 row.append(b,remove);setupWorkSwipe(row,b,remove);list.append(row);}if(!items.length){const p=document.createElement('p');p.className='empty-list';p.textContent='沒有符合條件的作品。';list.append(p);}}
@@ -145,16 +159,49 @@ function initMobileNavigation(){
 }
 function goEditor(){
   setEditorExpanded(true);
-  if(mobileNavigation.matches){showMobilePage(true);document.querySelector('.workspace').scrollTop=0;}
-  else document.querySelector('.workspace').scrollIntoView({block:'start'});
+
+  if(mobileNavigation.matches){
+    showMobilePage(true);
+
+    const scrollArea =
+      document.querySelector('.workspace-scroll');
+
+    if(scrollArea){
+      scrollArea.scrollTop = 0;
+    }
+  }else{
+    document.querySelector('.workspace')
+      .scrollIntoView({block:'start'});
+  }
 }
 function requestSwitch(fn){if(persistenceBusy||window.TzuChienCloud?.busy){message('正在處理資料，請稍後再切換。');return;}if(dirty){setEditorExpanded(true);pendingSwitch=fn;showMobilePage(true);$('switch-notice').classList.remove('hidden');$('switch-notice').scrollIntoView({block:'nearest'});}else fn();}
 $('cancel-switch').onclick=()=>{pendingSwitch=null;$('switch-notice').classList.add('hidden');};$('confirm-switch').onclick=()=>{const fn=pendingSwitch;pendingSwitch=null;$('switch-notice').classList.add('hidden');fn?.();};
-$$('.creation-option').forEach(b=>b.onclick=()=>requestSwitch(()=>{fill(null,b.dataset.kind);goEditor();if(!mobileNavigation.matches)fields.title.focus();}));Object.values(fields).forEach(e=>e.addEventListener(e.tagName==='SELECT'?'change':'input',changed));$('search-input').oninput=renderList;$('kind-filter').onchange=renderList;$$('.filter').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$$('.filter').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderList();});
+$$('.creation-option').forEach(b => {
+  b.onclick = () => requestSwitch(() => {
+    fill(null, b.dataset.kind);
+    goEditor();
+
+    if (!mobileNavigation.matches) {
+      fields.title.focus();
+    }
+  });
+});
+Object.values(fields).forEach(e=>
+  e.addEventListener(
+    e.tagName === 'SELECT' ? 'change' : 'input',
+    () => changed()
+  )
+);
+$('search-input').oninput=renderList;$('kind-filter').onchange=renderList;$$('.filter').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$$('.filter').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderList();});
 const narrow=matchMedia('(max-width:1199px)');
 function applyPrefs(){const korean=kind===kinds[1],v=korean?prefs.visible:['ly'];if(!v.includes(prefs.active))prefs.active=v[0];prefs.pair=[...new Set([...prefs.pair.filter(k=>v.includes(k)),...v])].slice(0,2);const mode=korean&&narrow.matches?prefs.layout:'wide';const shown=mode==='tabs'?[prefs.active]:mode==='split'?prefs.pair:v;const p=$('panes');p.style.setProperty('--columns',mode==='stack'?1:shown.length);p.style.setProperty('--lyric-size',prefs.font+'px');p.style.setProperty('--lyric-line',prefs.line);p.classList.toggle('no-gutter',!prefs.numbers&&!prefs.counts);$$('.lyric-pane').forEach(el=>{el.classList.toggle('hidden',!shown.includes(el.dataset.key));el.style.order=shown.indexOf(el.dataset.key);});$$('[data-pane]').forEach(e=>{e.checked=v.includes(e.dataset.pane);e.disabled=e.checked&&v.length===1;});$('mobile-layout').value=prefs.layout;$('sync-scroll').checked=prefs.sync;$('font-size').value=prefs.font;$('font-value').textContent=prefs.font;$('line-height').value=prefs.line;$('line-value').textContent=prefs.line;$('show-lines').checked=prefs.numbers;$('show-counts').checked=prefs.counts;const tabs=$('pane-tabs');tabs.replaceChildren();if(mode==='tabs')for(const k of v){const b=document.createElement('button');b.type='button';b.textContent=names[k];b.className='section-btn'+(k===prefs.active?' selected':'');b.onclick=()=>{prefs.active=k;prefChanged();};tabs.append(b);} $('pair-tools').classList.toggle('hidden',mode!=='split'||v.length<2);for(const [i,id] of ['pair-left','pair-right'].entries()){const e=$(id);e.replaceChildren();for(const k of v){const o=new Option(names[k],k);o.disabled=k===prefs.pair[1-i];e.add(o);}e.value=prefs.pair[i]||v[0];}updateCounts();}
 function prefChanged(){applyPrefs();dirty=true;message('顯示設定已變更，儲存作品後記憶。');}
-$$('[data-pane]').forEach(e=>e.onchange=()=>{prefs.visible=$$('[data-pane]:checked').map(x=>x.dataset.pane);if(!prefs.visible.length)prefs.visible=[e.dataset.pane];prefChanged();});for(const [id,key,prop] of [['mobile-layout','layout','value'],['sync-scroll','sync','checked'],['font-size','font','value'],['line-height','line','value'],['show-lines','numbers','checked'],['show-counts','counts','checked']])$(id).addEventListener('input',()=>{prefs[key]=['font','line'].includes(key)?Number($(id)[prop]):$(id)[prop];prefChanged();});['pair-left','pair-right'].forEach((id,i)=>$(id).onchange=()=>{prefs.pair[i]=$(id).value;prefChanged();});narrow.addEventListener('change',applyPrefs);
+$$('[data-pane]').forEach(e=>e.onchange=()=>{prefs.visible=$$('[data-pane]:checked').map(x=>x.dataset.pane);if(!prefs.visible.length)prefs.visible=[e.dataset.pane];prefChanged();});for(const [id,key,prop] of [['mobile-layout','layout','value'],['sync-scroll','sync','checked'],['font-size','font','value'],['line-height','line','value'],['show-lines','numbers','checked'],['show-counts','counts','checked']])$(id).addEventListener('input',()=>{prefs[key]=['font','line'].includes(key)?Number($(id)[prop]):$(id)[prop];prefChanged();});['pair-left','pair-right'].forEach((id,i)=>$(id).onchange=()=>{prefs.pair[i]=$(id).value;prefChanged();});
+if(narrow.addEventListener){
+  narrow.addEventListener('change',applyPrefs);
+}else{
+  narrow.addListener(applyPrefs);
+}
 function count(s){return [...s.normalize('NFC')].filter(c=>/[\p{L}\p{N}]/u.test(c)).length;}
 function updateCounts(){for(const [k,a] of Object.entries(areas)){const g=a.previousElementSibling;g.replaceChildren();a.value.split('\n').forEach((line,i)=>{const d=document.createElement('div');d.textContent=[prefs.numbers?String(i+1):'',prefs.counts?String(count(line)): ''].filter(Boolean).join(' · ');g.append(d);});g.scrollTop=a.scrollTop;}const s=fields.lyrics.value;$('char-count').textContent=count(s);$('line-count').textContent=s?s.split('\n').length:0;}
 let syncing=false;for(const a of Object.values(areas))a.addEventListener('scroll',()=>{a.previousElementSibling.scrollTop=a.scrollTop;if(syncing||!prefs.sync||kind!==kinds[1])return;syncing=true;for(const b of Object.values(areas))if(b!==a&&!b.closest('.lyric-pane').classList.contains('hidden')&&Math.abs(b.scrollTop-a.scrollTop)>1){b.scrollTop=a.scrollTop;b.previousElementSibling.scrollTop=b.scrollTop;}requestAnimationFrame(()=>syncing=false);});
@@ -189,8 +236,19 @@ $('save-button').onclick=async()=>{
   const old=currentRecord(),now=new Date().toISOString();
   const contentChanged=!old||contentSnapshot(old)!==contentSnapshot(r);
   const preferencesChanged=old&&JSON.stringify(cleanPrefs(old.prefs))!==JSON.stringify(cleanPrefs(r.prefs));
-  if(old&&!contentChanged&&!preferencesChanged){dirty=false;renderHistory();message('內容沒有變更，未增加修改次數。','success');return;}
-  const record={...old,...r,
+if(old&&!contentChanged&&!preferencesChanged){
+  dirty=false;
+  renderHistory();
+
+  message(
+    '內容沒有變更，未增加修改次數。',
+    'success'
+  );
+
+  localSaved();
+  return;
+}  
+const record={...old,...r,
     id:old?.id||(globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),
     created_at:old?(validTime(old.created_at)||null):now,
     first_written_at:old?(validTime(old.first_written_at)||validTime(old.created_at)):firstWrittenAt||now,
