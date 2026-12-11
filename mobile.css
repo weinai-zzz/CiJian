@@ -301,8 +301,7 @@ body.keyboard-open.mobile-detail-open .app > .workspace {
         align-items: stretch;
         gap: 8px;
 
-        padding: 10px 12px
-          max(10px, env(safe-area-inset-bottom, 0px));
+        padding: 10px 12px 10px;
 
         background: var(--paper);
         border-top: 1px solid var(--line);
