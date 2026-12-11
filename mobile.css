@@ -371,3 +371,36 @@ body.keyboard-open.mobile-detail-open .app > .workspace {
     }
 
 }
+/* BEGIN TEMP COLOR DEBUG */
+
+@media (max-width: 800px) {
+
+    html {
+        background: #ff0000 !important;
+    }
+
+    body {
+        background: #ff8800 !important;
+    }
+
+    body .app {
+        background: #ffff00 !important;
+    }
+
+    body .app > .workspace {
+        background: #0088ff !important;
+    }
+
+    body .workspace .editor-footer {
+        background: #ff00ff !important;
+        outline: 2px solid #ffffff !important;
+        outline-offset: -2px;
+    }
+
+    body .workspace .editor-footer .actions {
+        background: #00ff00 !important;
+    }
+
+}
+
+/* END TEMP COLOR DEBUG */
