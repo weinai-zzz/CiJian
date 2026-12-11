@@ -136,8 +136,48 @@ document.addEventListener('focusout', () =>
 
 adaptViewport();
 
-  function themeMeta(){$('theme-color').content=document.documentElement.dataset.theme==='dark'?'#18221e':'#f6f7f3';}
-  new MutationObserver(themeMeta).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});themeMeta();
+  // 依照目前頁面調整 PWA 主題背景
+function themeMeta() {
+
+    const dark =
+        document.documentElement.dataset.theme === 'dark';
+
+    const editing =
+        mobile.matches &&
+        document.body.classList.contains('mobile-detail-open') &&
+        !document.body.classList.contains('editor-closed');
+
+    const styles = getComputedStyle(document.documentElement);
+
+    const color = styles.getPropertyValue(
+        editing ? '--paper' : '--bg'
+    ).trim();
+
+    $('theme-color').content =
+        color || (dark ? '#18221e' : '#f6f7f3');
+}
+
+// 監聽深淺色模式
+new MutationObserver(themeMeta).observe(
+    document.documentElement,
+    {
+        attributes: true,
+        attributeFilter: ['data-theme']
+    }
+);
+
+// 監聽手機頁面切換
+new MutationObserver(themeMeta).observe(
+    document.body,
+    {
+        attributes: true,
+        attributeFilter: ['class']
+    }
+);
+
+window.addEventListener('resize', themeMeta);
+
+themeMeta();
   requestAnimationFrame(()=>$('launch-screen').classList.add('ready'));
   function networkState(){$('connection-state').textContent=navigator.onLine?'● 網路已連線（作品仍儲存在本機）':'○ 目前離線，可繼續創作及儲存';$('connection-state').classList.toggle('offline',!navigator.onLine);$('network-badge').textContent=navigator.onLine?'● 連線':'○ 離線';$('network-badge').classList.toggle('offline',!navigator.onLine);}
   window.addEventListener('online',()=>{networkState();checkUpdates();});window.addEventListener('offline',networkState);networkState();
@@ -192,4 +232,212 @@ adaptViewport();
   }else $('offline-state').textContent='請透過 HTTPS 網址開啟以啟用安裝及離線功能。';
 })();
 
+/* BEGIN TEMP VIEWPORT DEBUG */
+(() => {
+    const mq = matchMedia('(max-width:800px)');
 
+    // 建立偵錯面板
+    const panel = document.createElement('details');
+
+    panel.style.cssText = `
+        position: fixed;
+        top: calc(env(safe-area-inset-top, 0px) + 4px);
+        right: 8px;
+        z-index: 9999;
+        max-width: calc(100vw - 16px);
+        background: #101713;
+        color: #d9fbe2;
+        border: 1px solid #719581;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font: 11px monospace;
+    `;
+
+    const summary = document.createElement('summary');
+    summary.textContent = '視窗偵錯';
+
+    const output = document.createElement('pre');
+
+    output.style.cssText = `
+        margin: 6px 0;
+        white-space: pre-wrap;
+        max-height: 45vh;
+        overflow: auto;
+        line-height: 1.35;
+    `;
+
+    panel.append(summary, output);
+    document.body.append(panel);
+
+    // 測量動態視窗高度與安全區域
+    const probe = document.createElement('div');
+
+    probe.style.cssText = `
+        position: fixed;
+        visibility: hidden;
+        pointer-events: none;
+        height: 100dvh;
+        width: 0;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        box-sizing: border-box;
+    `;
+
+    document.body.append(probe);
+
+    const n = x =>
+        Number.isFinite(x) ? x.toFixed(1) : 'N/A';
+
+    const rect = s =>
+        document.querySelector(s)?.getBoundingClientRect();
+
+    // 更新偵錯數值
+    function update() {
+
+        panel.hidden =
+            !mq.matches ||
+            !document.body.classList.contains('mobile-detail-open');
+
+        if (panel.hidden) return;
+
+        const v = window.visualViewport;
+
+        const a = rect('.app');
+        const w = rect('.workspace');
+        const f = rect('.editor-footer');
+        const s = rect('.workspace-scroll');
+
+        const p = getComputedStyle(probe);
+
+        const footer =
+            document.querySelector('.editor-footer');
+
+        const fs = footer
+            ? getComputedStyle(footer)
+            : null;
+
+        const vb = v
+            ? v.height + v.offsetTop
+            : innerHeight;
+
+        output.textContent = [
+            'DEBUG 16 | CSS px',
+            'DPR: ' + devicePixelRatio,
+
+            'screen.height: ' + n(screen.height),
+            'innerHeight: ' + n(innerHeight),
+
+            'clientHeight: ' +
+                n(document.documentElement.clientHeight),
+
+            '100dvh: ' +
+                n(probe.getBoundingClientRect().height),
+
+            'visual.height: ' + n(v?.height),
+            'visual.offsetTop: ' + n(v?.offsetTop),
+            'visual.scale: ' + n(v?.scale),
+
+            'safe top / bottom: ' +
+                p.paddingTop + ' / ' + p.paddingBottom,
+
+            '--visible-height: ' +
+                getComputedStyle(document.documentElement)
+                .getPropertyValue('--visible-height').trim(),
+
+            'app H / bottom: ' +
+                n(a?.height) + ' / ' + n(a?.bottom),
+
+            'workspace H / bottom: ' +
+                n(w?.height) + ' / ' + n(w?.bottom),
+
+            'scroll H / bottom: ' +
+                n(s?.height) + ' / ' + n(s?.bottom),
+
+            'footer H / bottom: ' +
+                n(f?.height) + ' / ' + n(f?.bottom),
+
+            'footer padding-bottom: ' +
+                (fs?.paddingBottom || 'N/A'),
+
+            'gap inner-footer: ' +
+                n(innerHeight - f?.bottom),
+
+            'gap visual-footer: ' +
+                n(vb - f?.bottom),
+
+            'gap app-footer: ' +
+                n(a?.bottom - f?.bottom),
+
+            'gap workspace-footer: ' +
+                n(w?.bottom - f?.bottom),
+
+            'keyboard: ' +
+                document.body.classList.contains('keyboard-open'),
+
+            'standalone: ' +
+                (
+                    matchMedia('(display-mode:standalone)').matches ||
+                    navigator.standalone === true
+                )
+
+        ].join('\n');
+    }
+
+    // 避免短時間內重複更新
+    let frame = 0;
+
+    function schedule() {
+        if (!frame) {
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                update();
+            });
+        }
+    }
+
+    // 監聽視窗與鍵盤變化
+    window.addEventListener('resize', schedule);
+
+    window.visualViewport?.addEventListener(
+        'resize', schedule
+    );
+
+    window.visualViewport?.addEventListener(
+        'scroll', schedule
+    );
+
+    document.addEventListener('focusin', schedule);
+    document.addEventListener('focusout', schedule);
+
+    panel.addEventListener('toggle', schedule);
+
+    // 監聽頁面切換
+    new MutationObserver(schedule).observe(
+        document.body,
+        {
+            attributes: true,
+            attributeFilter: ['class']
+        }
+    );
+
+    // 監聽各容器的高度變化
+    if (window.ResizeObserver) {
+
+        const ro = new ResizeObserver(schedule);
+
+        for (const sel of [
+            '.app',
+            '.workspace',
+            '.workspace-scroll',
+            '.editor-footer'
+        ]) {
+            const el = document.querySelector(sel);
+
+            if (el) ro.observe(el);
+        }
+    }
+
+    update();
+
+})();
+/* END TEMP VIEWPORT DEBUG */

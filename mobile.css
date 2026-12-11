@@ -354,3 +354,21 @@ body.keyboard-open.mobile-detail-open .app > .workspace {
         display: none;
     }
 }
+
+/* iOS PWA 編輯頁底部背景延伸 */
+@media (max-width: 800px) {
+
+    html:has(body.mobile-detail-open:not(.editor-closed)),
+    body.mobile-detail-open:not(.editor-closed) {
+        background: var(--paper);
+    }
+
+    body.mobile-detail-open:not(.editor-closed) .app {
+        background: var(--paper);
+    }
+
+    body.mobile-detail-open .workspace-scroll {
+        background: var(--bg);
+    }
+
+}
