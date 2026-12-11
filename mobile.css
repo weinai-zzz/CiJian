@@ -404,3 +404,34 @@ body.keyboard-open.mobile-detail-open .app > .workspace {
 }
 
 /* END TEMP COLOR DEBUG */
+
+/* BEGIN TEMP IOS HEIGHT FIX */
+
+@media (max-width: 800px) and (display-mode: standalone) {
+
+    @supports (-webkit-touch-callout: none) {
+
+        body.mobile-detail-open:not(.keyboard-open) .app {
+            height: calc(
+                100dvh + env(safe-area-inset-top, 0px)
+            );
+        }
+
+        body.mobile-detail-open:not(.keyboard-open)
+        .app > .workspace {
+            height: 100%;
+        }
+
+        body.mobile-detail-open:not(.keyboard-open)
+        .workspace .editor-footer {
+            padding-bottom: max(
+                10px,
+                env(safe-area-inset-bottom, 0px)
+            );
+        }
+
+    }
+
+}
+
+/* END TEMP IOS HEIGHT FIX */
